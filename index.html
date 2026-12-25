@@ -26,8 +26,8 @@
 @font-face{font-family:Barlow;font-weight:400;src:url(fuentes/barlow-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:600;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
 /* Azul marino; el rojo y el blanco son los de las barras de salto. */
-:root{--fondo:#ebeef4;--papel:#fff;--tinta:#131c2e;--suave:#51607a;--linea:#cbd3e0;--azul:#1b4390;--rojo:#c0272d;--marca:#dbe5f6;--aviso:#fff1cc;--aviso-t:#5c4300;--noche:#0f2348;--noche-t:#f3f6fb;--noche-s:#b1c1dc}
-@media (prefers-color-scheme:dark){:root{--fondo:#0b1220;--papel:#141e31;--tinta:#e9eef7;--suave:#a0aec6;--linea:#2c3a54;--azul:#8db4f5;--rojo:#ff7f80;--marca:#1e3358;--aviso:#40330d;--aviso-t:#ffe39a;--noche:#122a57}}
+:root{--fondo:#ebeef4;--papel:#fff;--tinta:#131c2e;--suave:#51607a;--linea:#cbd3e0;--azul:#1b4390;--trazo:#2a5cb8;--trazo2:#d9730d;--rojo:#c0272d;--marca:#dbe5f6;--aviso:#fff1cc;--aviso-t:#5c4300;--noche:#0f2348;--noche-t:#f3f6fb;--noche-s:#b1c1dc}
+@media (prefers-color-scheme:dark){:root{--fondo:#0b1220;--papel:#141e31;--tinta:#e9eef7;--suave:#a0aec6;--linea:#2c3a54;--azul:#8db4f5;--trazo:#5b8fe8;--trazo2:#d9730d;--rojo:#ff7f80;--marca:#1e3358;--aviso:#40330d;--aviso-t:#ffe39a;--noche:#122a57}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:400 1rem/1.45 Barlow,system-ui,sans-serif;padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
@@ -147,6 +147,13 @@ td .dt{font-size:.82rem}
 .resumen{display:flex;gap:1.8rem;margin:.5rem 0 .8rem}.resumen b{display:block;font:700 2rem/1 "Barlow Condensed",sans-serif}
 .metrica{display:inline-flex;border:1.5px solid var(--linea);border-radius:5px;overflow:hidden;margin-top:.7rem}
 .metrica button{background:none;border:0;min-height:2.75rem;padding:.3rem 1rem}.metrica button[aria-pressed=true]{background:var(--tinta);color:var(--papel);font-weight:600}
+.graf .leyenda{padding:0 .3rem .3rem;margin:0}.globo .leyenda{padding:0;margin:0}
+.leyenda .s0 i,.leyenda .s1 i,.duelo i,.resumen i{display:inline-block;width:1.1rem;height:.3rem;border-radius:2px;background:var(--trazo);margin-right:.4rem;vertical-align:middle}
+.leyenda .s1 i,.duelo.s1 i,.resumen .s1 i{background:var(--trazo2)}
+.graf .s0 .lin{stroke:var(--trazo)}.graf .s0 circle{fill:var(--trazo)}.graf .s1 .lin{stroke:var(--trazo2)}.graf .s1 circle{fill:var(--trazo2)}
+.graf .leyenda~svg .s0 .cruz{stroke:var(--trazo)}.graf .leyenda~svg .s1 .cruz{stroke:var(--trazo2)}
+.duelo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;padding:0 .9rem}.duelo a{min-height:2.75rem;display:flex;align-items:center}
+.cara th.num{white-space:normal;width:27%;vertical-align:bottom}.cara td.num,.cara th.num{padding-right:.7rem}.cara td.num small{white-space:normal}.cara td:first-child,.cara th:first-child{padding-left:.9rem}
 </style>
 </head>
 <body>
@@ -490,37 +497,48 @@ const METRICA = {
   nota: { n: "Nota", mejor: "mas", dice: v => v.toLocaleString("es-ES", { maximumFractionDigits: 1 }) + "%", min: v => Math.max(0, Math.floor(Math.min(...v) / 5) * 5), valor: x => { const m = /^(\d+(?:[.,]\d+)?)\s?%/.exec(x.f.res); return m ? +m[1].replace(",", ".") : null; } }
 };
 const conDato = (l, m) => l.filter(x => METRICA[m].valor(x) != null).length;
-function grafico(caja, l, m, une) {
-  const M = METRICA[m], v = l.map(M.valor), hay = v.filter(x => x != null), min = M.min(hay), max = Math.max(...hay, min + (m === "puesto" ? 2 : 4));
-  const W = 340, H = 200, I = m === "nota" ? 38 : 30, D = 16, A = 22, B = 40;
-  const X = i => I + 8 + (l.length > 1 ? i * (W - I - D - 8) / (l.length - 1) : (W - I - D) / 2);
-  const Y = n => { const k = (n - min) / (max - min); return A + (M.mejor === "menos" ? k : 1 - k) * (H - A - B); };
+// Una o dos series ({ n: nombre, l }), con las pruebas en el mismo orden. En l, null es «no compitió».
+function grafico(caja, series, m, une) {
+  const dos = series.length > 1, M = METRICA[m], vs = series.map(s => s.l.map(x => x && M.valor(x))), hay = vs.flat().filter(x => x != null), min = M.min(hay), max = Math.max(...hay, min + (m === "puesto" ? 2 : 4));
+  const n = series[0].l.length, dato = i => series.find(s => s.l[i]).l[i];
+  const W = 340, H = dos ? 210 : 200, I = m === "nota" ? 38 : 30, D = dos ? (m === "nota" ? 52 : 38) : 16, A = 22, B = dos ? 50 : 40;
+  const X = i => I + 8 + (n > 1 ? i * (W - I - D - 8) / (n - 1) : (W - I - D) / 2);
+  const Y = v => { const k = (v - min) / (max - min); return A + (M.mejor === "menos" ? k : 1 - k) * (H - A - B); };
   const paso = [1, 2, 5, 10, 20, 50].find(x => (max - min) / x <= 5) || 100, ticks = [min];
-  for (let n = Math.ceil((min + .01) / paso) * paso; n <= max; n += paso) if (n - min >= paso * .6) ticks.push(n);
-  const cada = Math.ceil(l.length / 5), r = l.length > 20 ? 4 : 5, ult = v.findLastIndex(x => x != null), Q = H - 27;
-  let camino = "", sigue = false;
-  v.forEach((n, i) => { if (n == null) { sigue = false; return; } camino += `${sigue ? "L" : "M"}${X(i).toFixed(1)} ${Y(n).toFixed(1)}`; sigue = true; });
-  const cruz = i => `<path class="cruz" data-i="${i}" d="M${X(i) - 3} ${Q - 3}l6 6m0-6l-6 6"/>`;
-  caja.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${M.n} en cada prueba, por orden de fecha. Los mismos datos están en la tabla de abajo. Con las flechas se recorren las pruebas.">
-${ticks.map(n => `<line class="rej" x1="${I}" x2="${W - D + 6}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${I - 6}" y="${Y(n) + 4}" text-anchor="end">${M.dice(n)}</text>`).join("")}
-${l.map((x, i) => i % cada ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === l.length - 1 ? "end" : "middle"}">${esc(fmt(x.a.fecha, { day: "numeric", month: "short" }))}</text>`).join("")}
-<line class="guia" y1="${A - 6}" y2="${H - 20}" hidden/>${une ? `<path class="lin" d="${camino}"/>` : ""}${v.map((n, i) => n == null ? cruz(i) : `<circle cx="${X(i)}" cy="${Y(n)}" r="${r}" data-i="${i}"/>`).join("")}
-<text class="val" x="${Math.min(X(ult), W - 16)}" y="${Y(v[ult]) - 10}" text-anchor="middle">${M.dice(v[ult])}</text></svg><div class="globo" aria-live="polite"></div>`;
+  for (let v = Math.ceil((min + .01) / paso) * paso; v <= max; v += paso) if (v - min >= paso * .6) ticks.push(v);
+  const cada = Math.ceil(n / 5), ults = vs.map(v => v.findLastIndex(x => x != null));
+  const radio = (s, i, activo) => (n > 20 ? 4 : 5) + (activo ? 2.5 : 0) + (dos && s === 0 && vs[0][i] != null && vs[0][i] === vs[1][i] ? 3 : 0); // Empatados, la primera asoma por detrás.
+  const cruz = (s, i) => { const y = H - 27 - (dos && s === 0 ? 10 : 0); return `<path class="cruz" data-i="${i}" d="M${X(i) - 3} ${y - 3}l6 6m0-6l-6 6"/>`; };
+  const serie = (v, s) => {
+    let camino = "", sigue = false;
+    v.forEach((y, i) => { if (y == null) { if (series[s].l[i]) sigue = false; return; } camino += `${sigue ? "L" : "M"}${X(i).toFixed(1)} ${Y(y).toFixed(1)}`; sigue = true; });
+    return `<g class="s${s}">${une ? `<path class="lin" d="${camino}"/>` : ""}${v.map((y, i) => y != null ? `<circle cx="${X(i)}" cy="${Y(y)}" r="${radio(s, i)}" data-i="${i}" data-s="${s}"/>` : series[s].l[i] ? cruz(s, i) : "").join("")}</g>`;
+  };
+  const yFin = ults.map((u, s) => u < 0 ? 0 : Y(vs[s][u]) + 4);
+  if (dos && ults.every(u => u >= 0) && Math.abs(yFin[0] - yFin[1]) < 14) { const c = (yFin[0] + yFin[1]) / 2, sube = yFin[0] <= yFin[1] ? 0 : 1; yFin[sube] = c - 7; yFin[1 - sube] = c + 7; }
+  const final = (u, s) => u < 0 || dos && u < n - 1 ? "" : dos ? `<text class="val" x="${X(u) + 11}" y="${yFin[s]}">${M.dice(vs[s][u])}</text>` : `<text class="val" x="${Math.min(X(u), W - 16)}" y="${Y(vs[s][u]) - 10}" text-anchor="middle">${M.dice(vs[s][u])}</text>`;
+  caja.innerHTML = `${dos ? `<p class="leyenda">${series.map((s, k) => `<span class="s${k}"><i></i>${esc(s.n)}</span>`).join("")}</p>` : ""}<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${M.n}${dos ? ` de ${esc(series.map(s => s.n).join(" y "))}` : ""} en cada prueba, por orden de fecha. Los mismos datos están en la tabla de abajo. Con las flechas se recorren las pruebas.">
+${ticks.map(v => `<line class="rej" x1="${I}" x2="${W - D + 6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${I - 6}" y="${Y(v) + 4}" text-anchor="end">${M.dice(v)}</text>`).join("")}
+${Array.from({ length: n }, (_, i) => i % cada ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === n - 1 && !dos ? "end" : "middle"}">${esc(fmt(dato(i).a.fecha, { day: "numeric", month: "short" }))}</text>`).join("")}
+<line class="guia" y1="${A - 6}" y2="${H - 20}" hidden/>${vs.map(serie).join("")}${ults.map(final).join("")}</svg><div class="globo" aria-live="polite"></div>`;
   const svg = $("svg", caja), guia = $(".guia", caja), globo = $(".globo", caja);
+  const dice = x => !x ? "No participó" : [x.f.pos && `${x.f.pos}.º de ${x.p.filas.length}`, x.f.res].filter(Boolean).join(" · ") || "Sin resultado";
   let act = -1;
   const ver = i => {
     if (i === act) return;
     act = i; guia.removeAttribute("hidden"); guia.setAttribute("x1", X(i)); guia.setAttribute("x2", X(i));
-    svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", +c.dataset.i === i ? r + 2.500 : r));
+    svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", radio(+c.dataset.s, +c.dataset.i, +c.dataset.i === i)));
     svg.querySelectorAll(".cruz").forEach(c => c.classList.toggle("activa", +c.dataset.i === i));
-    const { a, p, f, con } = l[i];
-    globo.innerHTML = `<b>${esc([f.pos && `${f.pos}.º de ${p.filas.length}`, f.res].filter(Boolean).join(" · ") || "Sin resultado")}</b><br>${esc(bonito(p.nombre))}${p.general ? " (clasificación final)" : ""}${con ? ` · ${esc(con)}` : ""}<br><span class="suave">${esc(corta(a.fecha))}</span>`;
+    const { a, p, con } = dato(i), prueba = `${esc(bonito(p.nombre))}${p.general ? " (clasificación final)" : ""}`;
+    globo.innerHTML = dos ? series.map((s, k) => `<span class="leyenda"><span class="s${k}"><i></i>${esc(s.n)}: <b>${esc(dice(s.l[i]))}</b></span></span>`).join("") + `<span class="suave">${prueba} · ${esc(corta(a.fecha))}</span>`
+      : `<b>${esc(dice(dato(i)))}</b><br>${prueba}${con ? ` · ${esc(con)}` : ""}<br><span class="suave">${esc(corta(a.fecha))}</span>`;
   };
-  globo.innerHTML = `<span class="suave">Toca la gráfica para ver cada prueba. Cuanto más arriba, mejor.${v.includes(null) ? ` × ${m === "puntos" ? "sin penalización en el acta: eliminado, retirado o clasificación final" : "sin puesto o nota: eliminado, retirado, no presentado"}.` : ""}</span>`;
-  const cerca = ev => { const c = svg.getBoundingClientRect(), x = (ev.clientX - c.left) * W / c.width; ver(l.reduce((b, _, i) => Math.abs(X(i) - x) < Math.abs(X(b) - x) ? i : b, 0)); };
+  const cruces = series.some((s, k) => s.l.some((x, i) => x && vs[k][i] == null));
+  globo.innerHTML = `<span class="suave">Toca la gráfica para ver cada prueba. Cuanto más arriba, mejor.${cruces ? ` × ${m === "puntos" ? "sin penalización en el acta: eliminado, retirado o clasificación final" : "sin puesto o nota: eliminado, retirado, no presentado"}.` : ""}</span>`;
+  const cerca = ev => { const c = svg.getBoundingClientRect(), x = (ev.clientX - c.left) * W / c.width; let b = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(b) - x)) b = i; ver(b); };
   svg.onpointermove = cerca; svg.onpointerdown = cerca;
-  svg.onfocus = () => act < 0 && ver(ult);
-  svg.onkeydown = ev => { const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (d) { ev.preventDefault(); ver(Math.min(l.length - 1, Math.max(0, act + d))); } };
+  svg.onfocus = () => act < 0 && ver(Math.max(...ults));
+  svg.onkeydown = ev => { const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (d) { ev.preventDefault(); ver(Math.min(n - 1, Math.max(0, act + d))); } };
 }
 // Un bloque por temporada y disciplina, con su filtro, resumen, gráfica y tabla.
 function bloque(caja, titulo, h, tipo, pareja) {
@@ -540,7 +558,7 @@ ${m ? `<div class="panel graf"></div>` : `<p class="suave chico" style="margin-b
       const e = d.eventos.find(x => x.id === a.evento), nom = esc(bonito(p.nombre));
       return `<tr class="${PODIO[f.pos] || ""}"><td class="pos">${esc(f.pos || "–")}</td><td>${e ? `<a class="jin" href="${esc(enlaceCita(e))}">${nom}</a>` : `<span class="jin">${nom}</span>`}<span class="cbl">${esc(corta(a.fecha))} · ${esc(e?.nombre || bonito(a.titulo))}${p.general ? " · Clasificación final" : ""}</span><span class="cbl">${pareja(f)}</span></td><td class="res">${esc(f.res)}${f.pos ? `<small>de ${p.filas.length}</small>` : ""}</td></tr>`;
     }).join("")}</tbody></table></div>`;
-    if (m) grafico($(".graf", caja), asc, m, uno);
+    if (m) grafico($(".graf", caja), [{ n: "", l: asc }], m, uno);
     if ($(".con", caja)) $(".con", caja).onchange = ev => { quien = ev.target.value; pinta(); $(".con", caja).focus({ preventScroll: true }); };
     caja.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { m = b.dataset.m; pinta(); $(`[data-m="${m}"]`, caja).focus({ preventScroll: true }); });
   };
@@ -554,7 +572,7 @@ async function quien(tipo, id) {
   const grupos = new Map();
   h.forEach(x => { const k = `${DISC[x.a.disciplina] || "Otras pruebas"} ${x.d.temporada}`; grupos.set(k, [...(grupos.get(k) || []), x]); });
   main.innerHTML = `<a class="volver" href="#/buscar">Buscar</a><h1>${esc(n)}</h1><p class="suave" style="margin:.2rem 0 .8rem">${tipo === "caballo" ? "Caballo" : "Jinete o amazona"} · ${plural(h.length, "resultado", "resultados")}</p>
-<button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
+<div class="btns"><button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button>${h.length ? `<a class="btn sec" href="${esc(enlaceComparar(tipo, id))}">Comparar</a>` : ""}</div><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
 <div id="bloques" style="margin-top:1.4rem"></div><p class="fuente">Solo cuentan las actas que la web ha podido leer. Las publicadas como imagen no aparecen aquí.</p>`;
   grupos.forEach((l, k) => { const s = document.createElement("section"); $("#bloques").append(s); bloque(s, k, l, tipo, pareja); });
   $("#seguir").onclick = ev => {
@@ -564,9 +582,60 @@ async function quien(tipo, id) {
   };
 }
 
+/* ---------- Comparar dos jinetes o dos caballos ---------- */
+const enlaceComparar = (tipo, a, b, mas) => `#/comparar?${new URLSearchParams({ tipo, a, ...(b ? { b } : {}), ...mas })}`;
+// Un resultado por prueba. Quien la hizo con varios caballos cuenta con el mejor puesto.
+function mejores(ds, tipo, id) {
+  const m = new Map(), v = x => METRICA.puesto.valor(x) ?? Infinity;
+  historial(ds, tipo, id).forEach(x => { const y = m.get(x.p); if (!y || v(x) < v(y)) m.set(x.p, x); });
+  return m;
+}
+async function comparar(q) {
+  const ds = await todas(), tipo = q.tipo === "caballo" ? "caballo" : "jinete", k = tipo === "jinete" ? "jinetes" : "caballos", clave = tipo === "jinete" ? "j" : "c";
+  const gente = new Map(ds.flatMap(d => Object.entries(d[k]))), nom = i => tipo === "caballo" ? bonito(gente.get(i)) : gente.get(i), otro = tipo === "jinete" ? "otro jinete" : "otro caballo";
+  if (!gente.has(q.a)) { main.innerHTML = `<h1>Comparar</h1><p style="margin-top:.5rem">Elige primero a alguien en <a href="#/buscar">Buscar</a> y toca «Comparar» en su ficha.</p>`; return; }
+  const A = mejores(ds, tipo, q.a);
+  if (!gente.has(q.b) || q.a === q.b) {
+    const veces = new Map();
+    A.forEach((_, p) => new Set(p.filas.map(f => f[clave])).forEach(i => i && i !== q.a && veces.set(i, (veces.get(i) || 0) + 1)));
+    const lista = l => `<ul class="lista">${l.map(i => `<li><a class="mia" href="${esc(enlaceComparar(tipo, q.a, i))}"><span>${esc(nom(i))}</span><span class="suave chico">${veces.has(i) ? plural(veces.get(i), "prueba juntos", "pruebas juntos") : "Sin coincidir"}</span></a></li>`).join("")}</ul>`;
+    const cerca = [...veces.keys()].sort((x, y) => veces.get(y) - veces.get(x) || nom(x).localeCompare(nom(y), "es")).slice(0, 8);
+    main.innerHTML = `<a class="volver" href="${esc(enlaceQuien(tipo, q.a))}">${esc(nom(q.a))}</a><h1>Comparar con ${otro}</h1><label class="campo" style="margin:.8rem 0 .6rem">Nombre<input type="search" id="busca" autocomplete="off" placeholder="${tipo === "jinete" ? "Nombre o apellido" : "Nombre del caballo"}"></label><div id="coinc" aria-live="polite"></div>
+${cerca.length ? `<div id="cerca"><h2 class="mes">Con quien más ha coincidido</h2>${lista(cerca)}</div>` : ""}`;
+    $("#busca").oninput = ev => {
+      const w = sinTildes(ev.target.value.trim()).split(/\s+/).filter(Boolean), si = w.join("").length > 1;
+      const l = si ? [...gente.keys()].filter(i => i !== q.a && w.every(y => sinTildes(gente.get(i)).includes(y))).sort((x, y) => (veces.get(y) || 0) - (veces.get(x) || 0) || nom(x).localeCompare(nom(y), "es")).slice(0, 25) : [];
+      $("#coinc").innerHTML = !si ? "" : l.length ? lista(l) : `<p class="panel vacio">Nadie más con ese nombre en las actas publicadas.</p>`;
+      if ($("#cerca")) $("#cerca").hidden = si;
+    };
+    return;
+  }
+  const B = mejores(ds, tipo, q.b), nA = nom(q.a), nB = nom(q.b), grupo = x => `${DISC[x.a.disciplina] || "Otras pruebas"} ${x.d.temporada}`;
+  const uni = [...new Set([...A.keys(), ...B.keys()])].map(p => ({ p, x: A.get(p) || null, y: B.get(p) || null })).map(o => ({ ...o, z: o.x || o.y })).sort((o, r) => o.z.a.fecha.localeCompare(r.z.a.fecha));
+  const juntas = uni.filter(o => o.x && o.y), cuenta = new Map();
+  uni.forEach(o => { const g = grupo(o.z), c = cuenta.get(g) || { n: 0, a: 0, b: 0, j: 0 }; c.n++; c.a += !!o.x; c.b += !!o.y; c.j += !!(o.x && o.y); cuenta.set(g, c); });
+  const grupos = [...cuenta].filter(([, c]) => c.a && c.b).sort((r, s) => s[1].j - r[1].j || s[1].n - r[1].n).map(([g]) => g);
+  const cab = `<a class="volver" href="${esc(enlaceQuien(tipo, q.a))}">${esc(nA)}</a><h1>Comparar</h1><ul class="lista" style="margin:.7rem 0 1rem">${[[q.a, nA], [q.b, nB]].map(([i, n], s) => `<li class="duelo s${s}"><i></i><a href="${esc(enlaceQuien(tipo, i))}">${esc(n)}</a><a class="chico" href="${esc(enlaceComparar(tipo, s ? q.a : q.b))}">Cambiar<span class="solo"> a ${esc(n)}</span></a></li>`).join("")}</ul>`;
+  if (!grupos.length) { main.innerHTML = cab + `<p class="panel vacio">No tienen resultados en la misma disciplina y temporada, así que no se pueden comparar.</p>`; return; }
+  const g = grupos.includes(q.g) ? q.g : grupos[0], suyas = uni.filter(o => grupo(o.z) === g), jg = juntas.filter(o => grupo(o.z) === g);
+  const v = q.v === "todas" || !jg.length ? "todas" : "juntas", l = v === "juntas" ? jg : suyas, sx = l.map(o => o.x), sy = l.map(o => o.y);
+  const sirven = Object.keys(METRICA).filter(c => conDato(sx.filter(Boolean), c) && conDato(sy.filter(Boolean), c)), m = sirven.includes(q.m) ? q.m : sirven[0];
+  const val = METRICA.puesto.valor, dan = jg.filter(o => val(o.x) && val(o.y)), gana = dan.filter(o => val(o.x) < val(o.y)).length, pierde = dan.filter(o => val(o.x) > val(o.y)).length;
+  const celda = x => `<td class="num">${!x ? `<small>–</small>` : x.f.pos ? `${esc(x.f.pos)}.º` : `<small>${esc(x.f.res || "–")}</small>`}${x?.f.pos && x.f.res ? `<br><small>${esc(x.f.res)}</small>` : ""}</td>`;
+  main.innerHTML = `${cab}<h2>Cara a cara</h2><p class="suave chico" style="margin:.1rem 0 .5rem">${esc(g)}. ${jg.length ? `Han coincidido en ${plural(jg.length, "prueba", "pruebas")}${dan.length < jg.length ? `, ${dan.length} con puesto de los dos` : ""}.` : "No han coincidido en ninguna prueba."}</p>
+${dan.length ? `<div class="resumen"><span class="s0"><b>${gana}</b><span class="suave chico"><i></i>${esc(nA)} delante</span></span><span class="s1"><b>${pierde}</b><span class="suave chico"><i></i>${esc(nB)} delante</span></span>${dan.length - gana - pierde ? `<span><b>${dan.length - gana - pierde}</b><span class="suave chico">empates</span></span>` : ""}</div>` : ""}
+<div class="filtros dos">${grupos.length > 1 ? desplegable("g", "Disciplina", grupos.map(x => [x, x]), g, "todo") : ""}${desplegable("v", "Pruebas", [...(jg.length ? [["juntas", `Coincidieron (${jg.length})`]] : []), ["todas", `Todas (${suyas.length})`]], v)}${sirven.length ? desplegable("m", "Mostrar", sirven.map(x => [x, METRICA[x].n]), m) : ""}</div>
+${v === "todas" ? `<p class="nota">Aquí hay pruebas que solo hizo uno de los dos. Pueden tener distinta altura y número de participantes: un puesto mejor no siempre es un resultado mejor.</p>` : ""}
+${m ? `<div class="panel graf"></div>` : `<p class="suave chico" style="margin-bottom:.7rem">No hay puestos ni notas de los dos para dibujar la gráfica.</p>`}
+<div class="tabla"><table class="cara"><thead><tr><th>Prueba</th><th class="num">${esc(nA)}</th><th class="num">${esc(nB)}</th></tr></thead><tbody>${[...l].reverse().map(({ p, x, y, z }) => `<tr><td>${z.a.evento ? `<a class="jin" href="${esc(enlaceCita(z.d.eventos.find(e => e.id === z.a.evento)))}">${esc(bonito(p.nombre))}</a>` : `<span class="jin">${esc(bonito(p.nombre))}</span>`}<span class="cbl">${esc(corta(z.a.fecha))} · ${plural(p.filas.length, "participante", "participantes")}${p.general ? " · Final" : ""}</span></td>${celda(x)}${celda(y)}</tr>`).join("")}</tbody></table></div>
+<p class="fuente">${tipo === "jinete" ? "Si alguien hizo una prueba con varios caballos, cuenta su mejor puesto." : "Si un caballo hizo una prueba dos veces, cuenta su mejor puesto."}</p>`;
+  alFiltrar("comparar", { tipo, a: q.a, b: q.b, g, v, ...(m ? { m } : {}) }, { g: ["v", "m"] });
+  if (m) grafico($(".graf"), [{ n: nA, l: sx }, { n: nB, l: sy }], m, true);
+}
+
 /* ---------- Navegación ---------- */
-const VISTAS = { "": inicio, clasificacion, calendario, mapa, evento, buscar, jinete: q => quien("jinete", q.id), caballo: q => quien("caballo", q.id) };
-const PESTANA = { evento: "calendario", jinete: "buscar", caballo: "buscar" };
+const VISTAS = { "": inicio, clasificacion, calendario, mapa, evento, buscar, comparar, jinete: q => quien("jinete", q.id), caballo: q => quien("caballo", q.id) };
+const PESTANA = { evento: "calendario", jinete: "buscar", caballo: "buscar", comparar: "buscar" };
 let cola = Promise.resolve(), primera = true;
 const pintar = () => cola = cola.then(dibujar);
 async function dibujar() {
