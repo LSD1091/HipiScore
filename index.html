@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Calendario, resultados y clasificaciones de hípica en Zaragoza y Aragón.">
+<title>Hípica Aragón</title>
+<meta name="theme-color" content="#143324">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/192.png">
+<link rel="apple-touch-icon" href="iconos/apple-180.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(fuentes/barlow-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fuentes/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:400;src:url(fuentes/barlow-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
+/* Verde de paddock; el rojo y el blanco son los de las barras de salto. */
+:root{--fondo:#eaeeea;--papel:#fff;--tinta:#16211b;--suave:#53625a;--linea:#cdd7d0;--azul:#17623f;--rojo:#c0272d;--marca:#dcebe1;--aviso:#fff1cc;--aviso-t:#5c4300;--noche:#143324;--noche-t:#f3f7f4;--noche-s:#b3c7bb}
+@media (prefers-color-scheme:dark){:root{--fondo:#101713;--papel:#19231d;--tinta:#ecf2ee;--suave:#a2b2a8;--linea:#334239;--azul:#7fd0a3;--rojo:#ff7f80;--marca:#1f3d2d;--aviso:#40330d;--aviso-t:#ffe39a;--noche:#0f2a1d}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 1rem/1.45 Barlow,system-ui,sans-serif;padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:700}h2{font-size:1.45rem;font-weight:700}h3{font-size:1.2rem;font-weight:600}
+p{margin:0}a{color:var(--azul)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+[hidden]{display:none!important}
+.salto{position:absolute;left:-999px}.salto:focus{left:1rem;top:1rem;z-index:2000;background:var(--papel);padding:.6rem}
+.ancho{max-width:46rem;margin:0 auto;padding:0 1rem}
+header.cab{background:var(--noche);color:var(--noche-t);padding:.7rem 0}
+header.cab .ancho{display:flex;align-items:center;gap:.7rem}
+header.cab a{color:inherit;text-decoration:none;font:700 1.25rem/1 "Barlow Condensed",sans-serif;display:flex;gap:.55rem;align-items:center;min-height:2.2rem}
+.logo{width:1.75rem;height:1.25rem;flex:none}
+main.ancho{padding-top:1.1rem;padding-bottom:1.6rem}
+main:focus{outline:none}
+nav.pie{position:fixed;z-index:1000;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom)}
+nav.pie .ancho{display:grid;grid-template-columns:repeat(5,1fr);padding:0}
+@media (max-width:420px){nav.pie a{font-size:.85rem!important}}
+nav.pie a{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.55rem 0 .5rem;color:var(--suave);text-decoration:none;font:600 .95rem/1.2 "Barlow Condensed",sans-serif;border-top:3px solid transparent;margin-top:-1px}
+nav.pie a[aria-current]{color:var(--tinta);border-color:var(--rojo)}
+nav.pie svg{width:1.45rem;height:1.45rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+section{margin-bottom:1.6rem}
+.fila{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.6rem}
+.suave{color:var(--suave)}.chico{font-size:.88rem}
+.panel{background:var(--papel);border:1px solid var(--linea);border-radius:6px;padding:1rem}
+/* Próximo concurso, entre dos barras de salto */
+.puerta{background:var(--noche);color:var(--noche-t);border-radius:6px;padding:1.9rem 1.2rem;position:relative;overflow:hidden}
+.puerta::before,.puerta::after{content:"";position:absolute;left:0;right:0;height:.7rem;background:repeating-linear-gradient(90deg,#d8343a 0 2.6rem,#fff 2.6rem 5.2rem)}
+.puerta::before{top:0}.puerta::after{bottom:0}
+.puerta .suave{color:var(--noche-s)}
+.puerta h2{font-size:1.9rem}
+.cuenta{display:flex;align-items:baseline;gap:.5rem;margin:.7rem 0 .8rem;font:700 1.35rem/1 "Barlow Condensed",sans-serif}
+.cuenta b{font-size:4rem;line-height:.85;font-variant-numeric:tabular-nums}
+.puerta .btn{background:var(--noche-t);color:#143324;border-color:var(--noche-t)}
+.puerta .btn.sec{background:transparent;color:var(--noche-t);border-color:#6f8a7c}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.4rem 1rem;border-radius:5px;border:1.5px solid var(--tinta);background:var(--tinta);color:var(--papel);font-weight:600;text-decoration:none}
+.btn.sec{background:transparent;color:var(--tinta);border-color:var(--linea)}
+.enlace{background:none;border:0;padding:.5rem 0;color:var(--azul);text-decoration:underline;min-height:2.75rem}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.8rem 0 1rem}
+.filtros .todo{grid-column:1/-1}
+label.campo{display:block;font-size:.84rem;color:var(--suave)}
+select,input[type=search]{display:block;width:100%;min-height:2.75rem;margin-top:.2rem;padding:.4rem .6rem;font-size:1rem;color:var(--tinta);background:var(--papel);border:1.5px solid var(--linea);border-radius:5px;text-overflow:ellipsis}
+ul.lista{list-style:none;margin:0;padding:0;background:var(--papel);border:1px solid var(--linea);border-radius:6px}
+ul.lista>li+li{border-top:1px solid var(--linea)}
+.prueba{display:grid;grid-template-columns:3.4rem 1fr;gap:.8rem;width:100%;text-align:left;background:none;border:0;padding:.75rem .9rem;align-items:center;text-decoration:none;color:inherit}
+.fecha{text-align:center;font-family:"Barlow Condensed",sans-serif;font-weight:600;line-height:1.05;color:var(--suave)}
+.fecha b{display:block;font-size:1.6rem;font-weight:700;color:var(--tinta);white-space:nowrap}
+.fecha.doble b{font-size:1.2rem}
+.prueba h3{overflow-wrap:anywhere}
+.et{display:inline-block;font-size:.8rem;font-weight:600;padding:.08rem .45rem;border-radius:3px;background:var(--marca);color:var(--tinta);margin-top:.25rem}
+.et.ojo{background:var(--aviso);color:var(--aviso-t)}
+.nuevo{margin-top:1rem}
+.mes{margin:1.2rem 0 .5rem;text-transform:none}
+table{width:100%;border-collapse:collapse;background:var(--papel)}
+.tabla{border:1px solid var(--linea);border-radius:6px;overflow:hidden}
+th{font-size:.84rem;font-weight:600;color:var(--suave);text-align:left;padding:.5rem .4rem;border-bottom:1.5px solid var(--linea)}
+td{padding:.35rem .4rem;border-top:1px solid var(--linea);vertical-align:middle}
+tbody tr:first-child td{border-top:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num{font:600 1.25rem/1 "Barlow Condensed",sans-serif;padding-right:.8rem}th.num{padding-right:.8rem}
+td.num small{font:400 .84rem Barlow,sans-serif;color:var(--suave)}
+td.pos,th.pos{width:2.9rem;text-align:center;font:700 1.25rem/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th.pos{font:600 .84rem Barlow,sans-serif}
+tr.p1 .pos,tr.p2 .pos,tr.p3 .pos{color:var(--rojo)}
+tr.mio td{background:var(--marca)}
+[aria-pressed=true] svg{fill:var(--rojo);stroke:var(--rojo)}
+.nota{background:var(--aviso);color:var(--aviso-t);border-radius:5px;padding:.6rem .8rem;margin:0 0 .8rem}
+.fuente{margin-top:.8rem;font-size:.88rem;color:var(--suave);overflow-wrap:anywhere}
+#mapa{height:min(58vh,30rem);border:1px solid var(--linea);border-radius:6px;background:var(--fondo);z-index:0;margin-bottom:1rem}
+.leaflet-container{font:inherit}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--papel);color:var(--tinta)}
+.leyenda{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin-bottom:.6rem;font-size:.88rem}
+.leyenda i{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.35rem;vertical-align:-.08rem}
+.ficha dl{margin:0;background:var(--papel);border:1px solid var(--linea);border-radius:6px}
+.ficha dl>div{display:grid;grid-template-columns:7.2rem 1fr;gap:.8rem;padding:.65rem .9rem}
+.ficha dl>div+div{border-top:1px solid var(--linea)}
+dt{color:var(--suave)}dd{margin:0;overflow-wrap:anywhere}
+.ficha h1{margin:.2rem 0}.ficha .btns{margin:1rem 0}
+.volver{display:inline-flex;align-items:center;min-height:2.75rem}
+.vacio{padding:1.3rem 1rem;color:var(--suave)}
+.coinc{margin-top:.5rem;max-height:19rem;overflow:auto}
+.coinc button{display:block;width:100%;text-align:left;background:none;border:0;padding:.55rem .9rem;min-height:2.75rem}
+.mia{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;padding:.7rem .9rem;text-decoration:none;color:inherit;align-items:center}
+.mia b{font:700 1.5rem/1 "Barlow Condensed",sans-serif}
+
+.tiempo{margin-top:.8rem;padding-top:.7rem;border-top:1px solid #35563f}.tiempo a{color:inherit}
+.dd-t p+p,.tiempo p+p{margin-top:.3rem}
+footer{border-top:1px solid var(--linea);padding:1rem 0 1.4rem;font-size:.88rem;color:var(--suave)}
+footer p+p{margin-top:.4rem}
+.solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:23rem){.filtros{grid-template-columns:1fr 1fr}}
+.jin{font-weight:600}a.jin{color:inherit;text-decoration-color:var(--linea);text-underline-offset:.2em}
+td.res{text-align:right;font:600 1.12rem/1.1 "Barlow Condensed",sans-serif;padding-right:.8rem;min-width:5.6rem}td.res small{display:block;font:400 .82rem/1.3 Barlow,sans-serif;color:var(--suave)}th.res{text-align:right;padding-right:.8rem}
+td .cbl{display:block;font-size:.9rem;color:var(--suave)}td .cbl a{color:inherit;text-decoration-color:var(--linea);text-underline-offset:.2em}
+td{padding-top:.5rem;padding-bottom:.5rem}
+details.pr{background:var(--papel);border:1px solid var(--linea);border-radius:6px;margin-bottom:.5rem}details.pr .tabla{border:0;border-top:1px solid var(--linea);border-radius:0}
+details.pr summary{cursor:pointer;min-height:2.75rem;padding:.55rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;list-style:none}details.pr summary::-webkit-details-marker{display:none}
+details.pr summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--suave)}details.pr[open] summary::after{content:"–"}details.pr summary span{margin-left:auto;font-weight:400;font-size:.88rem;color:var(--suave);white-space:nowrap}
+details.pr .nota{margin:.2rem .9rem .8rem}h3.acta{margin:1.3rem 0 .5rem}
+.docs{list-style:none;margin:0;padding:0}.docs li+li{margin-top:.35rem}
+.seguir{display:inline-flex;gap:.5rem}.seguir svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.seguir[aria-pressed=true] svg{fill:var(--rojo);stroke:var(--rojo)}
+.filtros.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filtros label{min-width:0}
+.bar{margin:.1rem .9rem .6rem;font-size:.88rem;color:var(--suave)}
+td .dt{font-size:.82rem}
+</style>
+</head>
+<body>
+<a class="salto" href="#contenido">Ir al contenido</a>
+<header class="cab"><div class="ancho"><a href="#/">
+<svg class="logo" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 0v20M26 0v20" stroke="#f3f7f4" stroke-width="3"/><path d="M3 5h22M3 12h22" stroke="#fff" stroke-width="4"/><path d="M3 5h22M3 12h22" stroke="#d8343a" stroke-width="4" stroke-dasharray="5.500 5.500"/></svg>
+Hípica Aragón</a></div></header>
+<div class="ancho" role="status"><p id="red" class="nota" style="margin:1rem 0 0" hidden></p></div>
+<main id="contenido" class="ancho" tabindex="-1"><p class="vacio">Cargando datos…</p></main>
+<footer><div class="ancho" id="pie"></div></footer>
+<nav class="pie" aria-label="Secciones"><div class="ancho">
+<a href="#/" data-v=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="#/clasificacion" data-v="clasificacion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20V5h6v15M3 20v-9h6M15 9h6v11M2 20h20"/></svg>Clasificación</a>
+<a href="#/calendario" data-v="calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendario</a>
+<a href="#/mapa" data-v="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>Mapa</a>
+<a href="#/buscar" data-v="buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>Buscar</a>
+</div></nav>
+<script src="leaflet/leaflet.js" defer></script>
+<script>
+"use strict";
+const DATOS = "publicado/", ZGZ = [41.6488, -0.8891];
+const $ = (s, d = document) => d.querySelector(s), main = $("#contenido");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const url = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
+const ext = (u, t) => `<a href="${url(u)}" target="_blank" rel="noopener">${esc(t)}<span class="solo"> (se abre en otra pestaña)</span></a>`;
+const sinTildes = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const ENLACES = new Set(["de", "del", "la", "las", "los", "y", "i", "el", "en", "por", "a", "con", "al", "e"]);
+// Las actas vienen en mayúsculas. Se dejan las siglas (JJEE, CSN) y los números romanos.
+function bonito(s) {
+  s = String(s ?? "");
+  if ((s.match(/\p{Ll}/gu) || []).length > (s.match(/\p{Lu}/gu) || []).length / 3) return s;
+  return s.trim().split(/\s+/).map((p, i, todo_) => {
+    const l = p.replace(/[^\p{L}]/gu, "");
+    if (/\d/.test(p) || /^[IVXL]+$/.test(l) || /\p{L}\.\p{L}/u.test(p) || /^(JJEE|JJ|EE|CSN|CSA|CDN|CEI|CEN|CSNP|CEZAR|BMW|ACC|ASC)$/.test(l) || (l && !/[AEIOUÁÉÍÓÚÜY]/.test(l))) return p;
+    const b = p.toLowerCase();
+    if (i && p.length === 1 && i === todo_.length - 1) return p; // «Ponis A»
+    return i && ENLACES.has(b) ? b : b.replace(/(^|[-'"“(/])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
+  }).join(" ");
+}
+const memoria = {
+  leer(k) { try { return JSON.parse(localStorage.getItem("hipica-" + k)); } catch { return null; } },
+  poner(k, v) { try { localStorage.setItem("hipica-" + k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+
+/* ---------- Datos ---------- */
+let indice = null, copia = false, temporadas = {};
+async function json(f) {
+  const r = await fetch(DATOS + f, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${f}: ${r.status}`);
+  if (r.headers.get("X-Copia")) copia = true;
+  return r.json();
+}
+const cargar = t => temporadas[t] ??= json(t + ".json").catch(e => { delete temporadas[t]; throw e; });
+const todas = () => Promise.all(indice.temporadas.map(cargar));
+
+/* ---------- Fechas ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const hoy = () => iso(new Date());
+const dia = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d, 12); };
+const fmt = (s, o) => new Intl.DateTimeFormat("es-ES", o).format(dia(s));
+const larga = s => fmt(s, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const corta = s => fmt(s, { day: "numeric", month: "short", year: "numeric" });
+const rango = p => p.fin && p.fin !== p.inicio ? `Del ${fmt(p.inicio, { weekday: "long", day: "numeric", month: "long" })} al ${larga(p.fin)}` : larga(p.inicio).replace(/^./, c => c.toUpperCase());
+const momento = s => s ? new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short" }).format(new Date(s)) : "";
+const faltan = s => Math.round((dia(s) - dia(hoy())) / 864e5);
+const masDias = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return iso(d); };
+
+/* ---------- Citas ---------- */
+const DISC = { salto: "Salto", doma: "Doma clásica", vaquera: "Doma vaquera", raid: "Raid", volteo: "Volteo", enganches: "Enganches" };
+const COLOR = { salto: "#c0272d", doma: "#2a62b8", vaquera: "#b26a00", raid: "#17774a", volteo: "#8a3fa0", enganches: "#4b5563" };
+const TIPOS = { concurso: "Concurso", examen: "Exámenes de galopes", formacion: "Formación", otro: "Otros" };
+const ESTADOS = { suspendida: "Suspendida", aplazada: "Aplazada", por_confirmar: "Por confirmar", finalizada: "Finalizada" };
+const PROV = ["Zaragoza", "Huesca", "Teruel"];
+const estado = p => p.estado === "prevista" && (p.fin || p.inicio) < hoy() ? "finalizada" : p.estado;
+const activa = p => !["suspendida", "aplazada"].includes(p.estado) && (p.fin || p.inicio) >= hoy();
+const lugar = p => [p.sede, p.localidad, p.provincia].filter((x, i, a) => x && a.indexOf(x) === i).join(", ");
+const enZona = (p, z) => !z || (z === "fuera" ? p.provincia && !PROV.includes(p.provincia) : p.provincia === z);
+function km(p) {
+  if (!p.latitud || !p.longitud) return null;
+  const r = x => x * Math.PI / 180, [a, b] = ZGZ, c = +p.latitud, d = +p.longitud;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return Math.round(12742 * Math.asin(Math.sqrt(h)));
+}
+const distancia = p => !km(p) ? "" : `${km(p)} km en línea recta desde Zaragoza`;
+const enlaceCita = p => `#/evento?${new URLSearchParams({ t: p.inicio.slice(0, 4), id: p.id })}`;
+function filaCita(p, conActas) {
+  const doble = p.fin && p.fin !== p.inicio, es = estado(p);
+  const datos = [DISC[p.disciplina] || TIPOS[p.tipo], p.localidad, km(p) ? `${km(p)} km*` : ""].filter(Boolean).join(" · ");
+  const et = [es !== "prevista" && `<span class="et${es === "finalizada" ? "" : " ojo"}">${ESTADOS[es] || esc(es)}</span>`, conActas?.has(p.id) && `<span class="et">Con resultados</span>`].filter(Boolean).join(" ");
+  return `<li><a class="prueba" href="${esc(enlaceCita(p))}"><span class="fecha${doble ? " doble" : ""}"><b>${+p.inicio.slice(8)}${doble ? "–" + +p.fin.slice(8) : ""}</b>${fmt(p.inicio, { month: "short" })}</span><span>
+<h3>${esc(p.nombre)}</h3><span class="suave chico">${esc(datos)}</span>${et ? `<br>${et}` : ""}</span></a></li>`;
+}
+const NOTA_KM = `<p class="fuente">* Distancia en línea recta desde Zaragoza, no por carretera.</p>`;
+
+/* ---------- Exportar a calendario ---------- */
+function ics(lista) {
+  const t = s => String(s).replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r?\n/g, "\\n");
+  const pliega = l => { // 75 octetos por línea como máximo
+    const cod = new TextEncoder(); let out = "", n = 0;
+    for (const c of l) { const b = cod.encode(c).length; if (n + b > 74) { out += "\r\n "; n = 1; } out += c; n += b; }
+    return out;
+  };
+  const sig = s => { const d = dia(s); d.setDate(d.getDate() + 1); return iso(d).replace(/-/g, ""); };
+  const sello = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hipica Aragon//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const p of lista) {
+    const es = estado(p);
+    L.push("BEGIN:VEVENT", `UID:${p.id}@hipica-aragon`, `DTSTAMP:${sello}`,
+      `DTSTART;VALUE=DATE:${p.inicio.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${sig(p.fin || p.inicio)}`,
+      `SUMMARY:${t(`${ESTADOS[es] && es !== "finalizada" ? ESTADOS[es].toUpperCase() + ": " : ""}${p.nombre}`)}`,
+      `DESCRIPTION:${t(`${DISC[p.disciplina] || TIPOS[p.tipo]}\nHorarios: consulta el avance de programa\nFuente: ${p.url}`)}`);
+    if (lugar(p)) L.push(`LOCATION:${t(lugar(p))}`);
+    if (km(p) != null) L.push(`GEO:${p.latitud};${p.longitud}`);
+    if (/^https?:/.test(p.url)) L.push(`URL:${p.url}`);
+    L.push(`STATUS:${es === "suspendida" ? "CANCELLED" : es === "aplazada" || es === "por_confirmar" ? "TENTATIVE" : "CONFIRMED"}`, "TRANSP:TRANSPARENT", "END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  return L.map(pliega).join("\r\n") + "\r\n";
+}
+function descargar(lista, archivo) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics(lista)], { type: "text/calendar;charset=utf-8" }));
+  a.download = archivo + ".ics"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- Filtros ---------- */
+const opciones = (l, v) => l.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(v) ? " selected" : ""}>${esc(b)}</option>`).join("");
+const desplegable = (id, texto, l, v, clase = "") => `<label class="campo ${clase}">${texto}<select data-f="${id}">${opciones(l, v)}</select></label>`;
+const ir = (v, q) => { location.hash = `#/${v}?${new URLSearchParams(q)}`; };
+let foco = null;
+function alFiltrar(v, q, limpia = {}) {
+  main.querySelectorAll("[data-f]").forEach(s => s.onchange = () => {
+    const n = { ...q, [s.dataset.f]: s.value };
+    (limpia[s.dataset.f] || []).forEach(k => delete n[k]);
+    foco = s.dataset.f; ir(v, n);
+  });
+}
+const ZONAS = [["", "Todo"], ...PROV.map(x => [x, x]), ["fuera", "Fuera de Aragón"]];
+const DISCS = [["", "Todas"], ...Object.entries(DISC)];
+
+/* ---------- Seguidos ---------- */
+const CORAZON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/></svg>`;
+const seguidos = () => { const l = memoria.leer("seguidos"); return Array.isArray(l) ? l : []; };
+const sigo = (tipo, id) => !!id && seguidos().some(x => x.tipo === tipo && x.id === id);
+const enlaceQuien = (tipo, id) => `#/${tipo}?id=${encodeURIComponent(id)}`;
+
+/* ---------- Tablas de resultados ---------- */
+const PODIO = { 1: "p1", 2: "p2", 3: "p3" };
+function filaRes(f) {
+  const mio = sigo("jinete", f.j) || sigo("caballo", f.c);
+  const jin = f.j ? `<a class="jin" href="${esc(enlaceQuien("jinete", f.j))}">${esc(f.jinete)}</a>` : `<span class="jin">${esc(f.jinete || f.equipo || "—")}</span>`;
+  const cab = !f.caballo ? "" : f.c ? `<a href="${esc(enlaceQuien("caballo", f.c))}">${esc(bonito(f.caballo))}</a>` : esc(bonito(f.caballo));
+  const det = f.det.map(([a, b]) => `${esc(a)}: ${esc(b)}`).join(" · ");
+  return `<tr class="${PODIO[f.pos] || ""}${mio ? " mio" : ""}"><td class="pos">${esc(f.pos || "–")}</td><td>${jin}${cab ? `<span class="cbl">${cab}</span>` : ""}${f.equipo && f.jinete ? `<span class="cbl">${esc(f.equipo)}</span>` : ""}${det ? `<span class="cbl dt">${det}</span>` : ""}</td><td class="res">${esc(f.res)}</td></tr>`;
+}
+const tabla = p => `${p.nota ? `<p class="nota">${esc(p.nota)}</p>` : ""}<div class="tabla"><table><thead><tr><th class="pos">Pos.</th><th>${p.equipos ? "Equipo, jinete y caballo" : "Jinete y caballo"}</th><th class="res">Resultado</th></tr></thead><tbody>${p.filas.map(filaRes).join("")}</tbody></table></div>`;
+const plegable = (p, abierta) => `<details class="pr"${abierta ? " open" : ""}><summary><b>${esc(bonito(p.nombre))}</b><span>${p.general ? "Final · " : ""}${p.filas.length}</span></summary>${p.baremo ? `<p class="bar">${esc(bonito(p.baremo))}</p>` : ""}${tabla(p)}</details>`;
+const sello = a => a.provisional ? `<span class="et ojo">Provisional</span>` : a.definitiva ? `<span class="et">Definitiva</span>` : "";
+
+/* ---------- Inicio ---------- */
+async function inicio(q) {
+  const ds = await todas(), h = hoy();
+  const citas = ds.flatMap(d => d.eventos).filter(e => e.tipo === "concurso");
+  const prox = citas.filter(p => activa(p) && enZona(p, q.z) && (!q.d || p.disciplina === q.d)).sort((a, b) => a.inicio.localeCompare(b.inicio)), s = prox[0];
+  let html = `<h1>Próximo concurso</h1><div class="filtros" style="grid-template-columns:1fr 1fr">${desplegable("z", "Zona", ZONAS, q.z || "")}${desplegable("d", "Disciplina", DISCS, q.d || "")}</div>`;
+  if (s) {
+    const n = faltan(s.inicio), cuenta = n > 1 ? `<b>${n}</b> días` : n === 1 ? "Es mañana" : n === 0 ? "Es hoy" : "En curso";
+    html += `<section class="puerta" aria-label="Próximo concurso"><h2>${esc(s.nombre)}</h2><p class="suave">${esc(DISC[s.disciplina] || "Concurso")}</p>
+<p class="cuenta">${n > 1 ? '<span class="solo">Faltan</span>' : ""}${cuenta}</p><p>${esc(rango(s))}</p><p>${esc(lugar(s))}</p><p class="suave chico">${esc(distancia(s))}</p>
+${s.estado === "por_confirmar" ? `<p style="margin-top:.5rem"><span class="et ojo">Fecha por confirmar</span></p>` : ""}<div class="tiempo chico" id="tiempo"></div>
+<div class="btns" style="margin-top:1rem"><a class="btn" href="${esc(enlaceCita(s))}">Ver la ficha</a><button class="btn sec descarga" id="ics1">Añadir al calendario</button></div></section>`;
+    if (prox.length > 1) html += `<section><div class="fila"><h2>Después</h2><a href="#/calendario?t=${prox[1].inicio.slice(0, 4)}">Todo el calendario</a></div><ul class="lista">${prox.slice(1, 5).map(p => filaCita(p)).join("")}</ul>${NOTA_KM}</section>`;
+  } else html += `<p class="panel vacio" style="margin-bottom:1.6rem">No hay próximos concursos publicados con estos filtros.</p>`;
+  const sig = indice.temporadas.at(-1);
+  if (!ds.at(-1).eventos.some(e => e.fuente === "FHA")) html += `<p class="nota" style="margin-bottom:1.6rem">La Federación Hípica Aragonesa aún no ha publicado su calendario de ${sig}. Aparecerá aquí cuando lo haga.</p>`;
+  html += `<section id="mios"></section>`;
+  const ult = citas.filter(e => e.inicio <= h && enZona(e, q.z) && (!q.d || e.disciplina === q.d)), conA = conResultados(ds);
+  const u = ult.filter(e => conA.has(e.id)).sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, 4);
+  if (u.length) html += `<section><div class="fila"><h2>Últimos resultados</h2><a href="#/clasificacion">Clasificaciones</a></div><ul class="lista">${u.map(p => filaCita(p)).join("")}</ul></section>`;
+  main.innerHTML = html;
+  alFiltrar("", q);
+  if (s) { $("#ics1").onclick = () => descargar([s], `hipica-${s.inicio}`); tiempo(s, $("#tiempo")); }
+  $("#mios").innerHTML = pintaSeguidos(ds);
+}
+const conResultados = ds => new Set(ds.flatMap(d => d.actas).filter(a => a.evento).map(a => a.evento));
+function pintaSeguidos(ds) {
+  const l = seguidos();
+  if (!l.length) return `<h2>Mis jinetes y caballos</h2><p class="suave" style="margin-top:.2rem"><a href="#/buscar">Busca un nombre</a>, márcalo con la estrella y verás aquí su último resultado. Solo se guarda en este dispositivo.</p>`;
+  return `<h2 style="margin-bottom:.6rem">Mis jinetes y caballos</h2><ul class="lista">${l.map(x => {
+    const r = historial(ds, x.tipo, x.id)[0], n = x.tipo === "caballo" ? bonito(x.nombre) : x.nombre;
+    return `<li><a class="mia" href="${esc(enlaceQuien(x.tipo, x.id))}"><span>${esc(n)}<br><span class="suave chico">${r ? `${esc(corta(r.a.fecha))} · ${esc(bonito(r.p.nombre))}` : "Sin resultados publicados"}</span></span><span class="num"><b>${r ? (r.f.pos ? esc(r.f.pos) + ".º" : "–") : ""}</b><br><span class="suave chico">${r ? esc(r.f.res) : ""}</span></span></a></li>`;
+  }).join("")}</ul>`;
+}
+function historial(ds, tipo, id) {
+  const k = tipo === "jinete" ? "j" : "c";
+  return ds.flatMap(d => d.actas.flatMap(a => a.pruebas.flatMap(p => p.filas.filter(f => f[k] === id).map(f => ({ d, a, p, f }))))).sort((x, y) => y.a.fecha.localeCompare(x.a.fecha));
+}
+
+/* ---------- Clasificación ---------- */
+async function clasificacion(q) {
+  const ds = (await todas()).filter(d => d.competiciones.length).reverse();
+  if (!ds.length) { main.innerHTML = `<h1>Clasificación</h1><p class="panel vacio">Todavía no hay clasificaciones publicadas.</p>`; return; }
+  const d = ds.find(x => String(x.temporada) === q.t) || ds[0];
+  const c = d.competiciones.find(x => x.id === q.c) || d.competiciones[0];
+  // Cada opción es un acta; las clasificaciones finales van aparte y primero.
+  const bloques = d.actas.flatMap(a => [true, false].map(g => ({ a, g, id: a.id + (g ? "-f" : ""), l: a.pruebas.filter(p => p.competicion === c.id && !!p.general === g) }))).filter(b => b.l.length)
+    .sort((x, y) => y.g - x.g || y.a.fecha.localeCompare(x.a.fecha));
+  const b = bloques.find(x => x.id === q.j) || bloques[0];
+  const repe = x => bloques.filter(y => y.g === x.g && y.a.fecha === x.a.fecha).length > 1;
+  const nom = x => `${x.g ? "Final" : "Jornada"} · ${fmt(x.a.fecha, { day: "numeric", month: "short" })}${repe(x) ? ` · ${bonito(x.l[0].nombre)}${x.l.length > 1 ? "…" : ""}` : ""}`;
+  const i = b ? Math.max(0, b.l.findIndex(p => p.nombre === q.p)) : 0, p = b?.l[i];
+  let html = `<h1>Clasificación</h1><div class="filtros" style="grid-template-columns:6.500rem minmax(0,1fr)">
+${desplegable("t", "Temporada", ds.map(x => [x.temporada, x.temporada]), d.temporada)}${desplegable("c", "Competición", d.competiciones.map(x => [x.id, x.nombre]), c.id)}
+${b ? desplegable("j", "Resultados de", bloques.map(x => [x.id, nom(x)]), b.id, "todo") + desplegable("p", "Categoría o prueba", b.l.map(x => [x.nombre, bonito(x.nombre)]), p.nombre, "todo") : ""}</div>`;
+  if (!b) html += `<p class="panel vacio">La federación solo ha publicado estas actas escaneadas. Ábrelas desde la ficha de cada concurso, en el <a href="#/calendario?t=${d.temporada}&d=${c.disciplina}">calendario</a>.</p>`;
+  else {
+    const ev = d.eventos.find(e => e.id === b.a.evento);
+    if (!bloques.some(x => x.g)) html += `<p class="nota">La federación no ha publicado una clasificación general de esta competición. Aquí tienes cada jornada.</p>`;
+    html += `<div class="fila"><h2>${esc(bonito(p.nombre))}</h2>${sello(b.a)}</div>${p.baremo ? `<p class="suave chico" style="margin:-.4rem 0 .5rem">${esc(bonito(p.baremo))}</p>` : ""}${tabla(p)}
+<p class="fuente">Fuente: ${ext(b.a.url, "acta de la Federación Hípica Aragonesa")}, ${esc(corta(b.a.fecha))}.${ev ? ` <a href="${esc(enlaceCita(ev))}">Ver el concurso completo</a>.` : ""}</p>`;
+  }
+  main.innerHTML = html;
+  alFiltrar("clasificacion", { t: d.temporada, c: c.id, ...(b ? { j: b.id, p: p.nombre } : {}) }, { t: ["c", "j", "p"], c: ["j", "p"], j: [] });
+}
+
+/* ---------- Calendario y mapa ---------- */
+async function filtradas(q) {
+  const T = indice.temporadas, ds = await todas();
+  const porDefecto = ds.find(d => d.eventos.some(e => e.tipo === "concurso" && activa(e))) || ds.at(-1);
+  const d = ds.find(x => String(x.temporada) === q.t) || porDefecto, k = q.k ?? "concurso";
+  const l = d.eventos.filter(p => enZona(p, q.z) && (!q.d || p.disciplina === q.d) && (!k || p.tipo === k)).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const f = `<div class="filtros dos">${desplegable("t", "Temporada", T.map(x => [x, x]), d.temporada)}${desplegable("z", "Zona", ZONAS, q.z || "")}${desplegable("d", "Disciplina", DISCS, q.d || "")}${desplegable("k", "Tipo", [["concurso", "Concursos"], ["examen", "Exámenes"], ["formacion", "Formación"], ["otro", "Otros"], ["", "Todo"]], k)}</div>`;
+  const falta = d.eventos.some(e => e.fuente === "FHA") ? "" : `<p class="nota">La Federación Hípica Aragonesa aún no ha publicado su calendario de ${d.temporada}. Estas fechas son solicitudes de los organizadores a la federación española y pueden cambiar.</p>`;
+  return { d, ds, l, f: f + falta, q: { ...q, t: d.temporada } };
+}
+const NADA = `<p class="panel vacio">No hay citas publicadas con estos filtros.</p>`;
+async function calendario(q0) {
+  const { d, ds, l, f, q } = await filtradas(q0), conA = conResultados(ds);
+  let html = `<h1>Calendario</h1>${f}`;
+  if (l.length) {
+    html += `<div class="fila"><p class="suave">${plural(l.length, "cita", "citas")}</p><button class="enlace descarga" id="ics">Guardar en mi calendario</button></div>`;
+    const m = Map.groupBy ? Map.groupBy(l, p => p.inicio.slice(0, 7)) : l.reduce((g, p) => g.set(p.inicio.slice(0, 7), [...(g.get(p.inicio.slice(0, 7)) || []), p]), new Map());
+    m.forEach((x, k) => { html += `<h2 class="mes">${fmt(k + "-01", { month: "long" }).replace(/^./, c => c.toUpperCase())}</h2><ul class="lista">${x.map(p => filaCita(p, conA)).join("")}</ul>`; });
+    html += NOTA_KM;
+  } else html += NADA;
+  main.innerHTML = html + `<p class="fuente">Fuente: ${ext("https://fharagonesa.es/eventos/", "calendario de la Federación Hípica Aragonesa")}${d.eventos.some(e => e.fuente === "RFHE") ? ` y ${ext(d.eventos.find(e => e.fuente === "RFHE").url, "solicitudes a la RFHE")}` : ""}.</p>`;
+  alFiltrar("calendario", q);
+  if ($("#ics")) $("#ics").onclick = () => descargar(l, `hipica-aragon-${d.temporada}`);
+}
+let mapaL = null;
+async function mapa(q0) {
+  const { l, f, q } = await filtradas(q0);
+  const con = l.filter(x => km(x) != null), sin = l.filter(x => km(x) == null), usadas = Object.keys(DISC).filter(k => con.some(x => x.disciplina === k));
+  main.innerHTML = `<h1>Mapa</h1>${f}${l.length ? "" : NADA}<p class="leyenda">${usadas.map(k => `<span><i style="background:${COLOR[k]}"></i>${DISC[k]}</span>`).join("")}</p>
+<div id="mapa" role="region" aria-label="Mapa de concursos"></div>
+${con.length ? `<h2 style="margin-bottom:.6rem">De más cerca a más lejos</h2><ul class="lista">${[...con].sort((a, b) => km(a) - km(b)).map(p => filaCita(p)).join("")}</ul>${NOTA_KM}` : ""}
+${sin.length ? `<h2 class="mes">Sin ubicación publicada</h2><ul class="lista">${sin.map(p => filaCita(p)).join("")}</ul>` : ""}
+<p class="fuente">Los puntos señalan el municipio o la zona, no la entrada de la hípica. Coordenadas: OpenStreetMap (ODbL).</p>`;
+  alFiltrar("mapa", q);
+  if (!window.L) { $("#mapa").innerHTML = `<p class="vacio">No se ha podido cargar el mapa. Abajo tienes la lista.</p>`; return; }
+  mapaL = L.map("mapa", { scrollWheelZoom: false }).setView(ZGZ, 8);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapaL);
+  const g = new Map();
+  con.forEach(p => { const k = `${p.latitud},${p.longitud}`; g.has(k) ? g.get(k).push(p) : g.set(k, [p]); });
+  g.forEach(xs => {
+    const ds = new Set(xs.map(p => p.disciplina));
+    L.circleMarker([+xs[0].latitud, +xs[0].longitud], { radius: Math.min(9 + xs.length, 16), color: "#fff", weight: 2, fillColor: ds.size === 1 && COLOR[xs[0].disciplina] || "#143324", fillOpacity: 1 }).addTo(mapaL)
+      .bindTooltip(`${xs[0].localidad} (${xs.length})`).bindPopup(xs.map(p => `<p style="margin:.4rem 0"><a href="${esc(enlaceCita(p))}">${esc(p.nombre)}</a><br>${esc(corta(p.inicio))}</p>`).join(""), { maxHeight: 220 });
+  });
+  if ([...g.values()].some(xs => new Set(xs.map(p => p.disciplina)).size > 1)) $(".leyenda").insertAdjacentHTML("beforeend", `<span><i style="background:#143324;outline:1px solid var(--linea)"></i>Varias</span>`);
+  if (g.size) mapaL.fitBounds([ZGZ, ...[...g.values()].map(x => [+x[0].latitud, +x[0].longitud])], { padding: [28, 28], maxZoom: 10 });
+}
+
+/* ---------- Ficha del concurso ---------- */
+async function evento(q) {
+  const d = indice.temporadas.some(t => String(t) === q.t) ? await cargar(q.t) : null, e = d?.eventos.find(x => x.id === q.id);
+  if (!e) { main.innerHTML = `<h1>Concurso no encontrado</h1><p style="margin-top:.5rem"><a href="#/calendario">Ir al calendario</a></p>`; return; }
+  const actas = d.actas.filter(a => a.evento === e.id).sort((a, b) => a.fecha.localeCompare(b.fecha)), es = estado(e), una = actas.reduce((n, a) => n + a.pruebas.length, 0) === 1;
+  const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : "";
+  const ruta = km(e) == null ? "" : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.sede && !/^\d/.test(e.sede) ? lugar(e) : `${e.latitud},${e.longitud}`)}`;
+  main.innerHTML = `<div class="ficha"><a class="volver" href="#/calendario?t=${d.temporada}">Calendario ${d.temporada}</a><h1>${esc(e.nombre)}</h1>
+${es !== "prevista" ? `<span class="et${es === "finalizada" ? "" : " ojo"}">${ESTADOS[es] || esc(es)}</span>` : ""}
+<div class="btns">${activa(e) ? `<button class="btn descarga" id="ics1">Añadir al calendario</button>` : ""}${ruta ? `<a class="btn sec" href="${esc(ruta)}" target="_blank" rel="noopener">Cómo llegar</a>` : ""}</div>
+<dl>${dato("Fecha", esc(rango(e)))}${dato("Disciplina", DISC[e.disciplina] || TIPOS[e.tipo])}${dato("Lugar", esc(lugar(e)) || "Sin publicar")}${dato("Distancia", esc(distancia(e)))}
+${activa(e) ? dato("Tiempo", `<div class="dd-t chico" id="tiempo"></div>`) : ""}
+${dato("Documentos", e.enlaces.length ? `<ul class="docs">${e.enlaces.map(([t, u]) => `<li>${ext(u, t)}</li>`).join("")}</ul>` : "")}${dato("Fuente", ext(e.url, e.fuente === "RFHE" ? "Solicitudes a la RFHE" : "Página de la federación"))}</dl></div>
+${actas.length ? `<h2 style="margin-top:1.6rem">Resultados</h2>${actas.map(a => `<h3 class="acta">${esc(bonito(a.titulo) || "Acta oficial")}</h3><p class="suave chico" style="margin-bottom:.5rem">${esc(larga(a.fecha))} · ${ext(a.url, "PDF oficial")} ${sello(a)}</p>${a.nota ? `<p class="nota">${esc(a.nota)}</p>` : ""}${a.pruebas.length ? a.pruebas.map(p => plegable(p, una)).join("") : `<p class="panel suave">${esc(a.enlace || "Resultados")}: esta acta solo se puede consultar en el PDF.</p>`}`).join("")}` : es === "finalizada" && e.tipo === "concurso" ? `<p class="panel vacio" style="margin-top:1.2rem">La federación no ha publicado resultados de este concurso.</p>` : ""}`;
+  if ($("#ics1")) $("#ics1").onclick = () => descargar([e], `hipica-${e.inicio}`);
+  if ($("#tiempo")) tiempo(e, $("#tiempo"));
+}
+
+/* ---------- Tiempo ---------- */
+const DIAS_PREVISION = 14; // El servicio llega a 16 días contando hoy, pero el último puede venir vacío.
+const previsiones = {};
+const CIELO = { 0: "Despejado", 1: "Casi despejado", 2: "Nubes y claros", 3: "Cubierto", 45: "Niebla", 48: "Niebla helada", 51: "Llovizna débil", 53: "Llovizna", 55: "Llovizna intensa", 56: "Llovizna helada", 57: "Llovizna helada intensa",
+  61: "Lluvia débil", 63: "Lluvia", 65: "Lluvia fuerte", 66: "Lluvia helada", 67: "Lluvia helada fuerte", 71: "Nieve débil", 73: "Nieve", 75: "Nieve fuerte", 77: "Granos de nieve", 80: "Chubascos débiles", 81: "Chubascos", 82: "Chubascos muy fuertes",
+  85: "Chubascos de nieve", 86: "Chubascos de nieve fuertes", 95: "Tormenta", 96: "Tormenta con granizo", 97: "Tormenta fuerte", 99: "Tormenta con granizo fuerte" };
+async function tiempo(p, caja) {
+  const h = hoy(), tope = masDias(h, DIAS_PREVISION), fin = p.fin || p.inicio;
+  if (km(p) == null) { caja.textContent = "Previsión no disponible: falta la ubicación del municipio."; return; }
+  if (p.inicio > tope) { caja.textContent = `Previsión del tiempo: disponible desde el ${fmt(masDias(p.inicio, -DIAS_PREVISION), { day: "numeric", month: "long" })}.`; return; }
+  const q = new URLSearchParams({ latitude: p.latitud, longitude: p.longitud, daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max",
+    timezone: "auto", start_date: p.inicio < h ? h : p.inicio, end_date: fin > tope ? tope : fin });
+  caja.textContent = "Consultando la previsión…";
+  try {
+    const k = String(q), v = previsiones[k];
+    const d = v && Date.now() - v.t < 36e5 ? v.d : await fetch("https://api.open-meteo.com/v1/forecast?" + k, { referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000) }).then(async r => { if (!r.ok) throw new Error(r.status); return (await r.json()).daily; });
+    const n = (c, i, dec = 0) => typeof d[c]?.[i] === "number" ? d[c][i].toLocaleString("es-ES", { maximumFractionDigits: dec }) : null;
+    const filas = d.time.map((f, i) => n("temperature_2m_max", i) == null ? "" : `<p><b>${esc(fmt(f, { weekday: "long", day: "numeric" }).replace(/^./, c => c.toUpperCase()))}:</b> ${esc([CIELO[d.weather_code?.[i]], `${n("temperature_2m_min", i)} a ${n("temperature_2m_max", i)} °C`,
+      n("precipitation_probability_max", i) != null && `lluvia ${n("precipitation_probability_max", i)} % (${n("precipitation_sum", i, 1) ?? "?"} mm)`, n("wind_gusts_10m_max", i) != null && `rachas de ${n("wind_gusts_10m_max", i)} km/h`].filter(Boolean).join(", "))}</p>`).join("");
+    if (!filas) throw new Error("sin datos");
+    previsiones[k] = { t: Date.now(), d };
+    caja.innerHTML = filas + `${fin > tope ? `<p>El último día aún queda fuera de la previsión.</p>` : ""}<p class="suave">Previsión para el municipio; cuanto más lejos, menos segura. ${ext("https://open-meteo.com/", "Weather data by Open-Meteo.com")} (${ext("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}), textos traducidos.</p>`;
+  } catch (err) { console.warn("Previsión:", err); caja.textContent = "Ahora no se puede consultar la previsión del tiempo."; }
+}
+
+/* ---------- Buscar, jinetes y caballos ---------- */
+let texto = "";
+async function buscar() {
+  const ds = await todas(), gente = new Map(), cab = new Map();
+  ds.forEach(d => { Object.entries(d.jinetes).forEach(([i, n]) => gente.set(i, n)); Object.entries(d.caballos).forEach(([i, n]) => cab.set(i, n)); });
+  main.innerHTML = `<h1>Buscar</h1><label class="campo" style="margin:.8rem 0 .6rem">Jinete, amazona o caballo<input type="search" id="busca" autocomplete="off" placeholder="Nombre o apellido" value="${esc(texto)}"></label><div id="coinc" aria-live="polite"></div>
+<p class="fuente">Hay ${gente.size} jinetes y amazonas y ${cab.size} caballos en las actas publicadas.${indice.menores ? " Los menores aparecen solo con sus iniciales y no tienen ficha propia: búscalos por su caballo." : ""}</p>`;
+  const caja = $("#busca"), z = $("#coinc");
+  const lista = (t, m, tipo, n) => { const l = [...m].filter(([, x]) => t.every(y => sinTildes(x).includes(y))).sort((a, b) => a[1].localeCompare(b[1], "es")); return l.length ? `<h2 class="mes">${n}</h2><ul class="lista">${l.slice(0, 25).map(([i, x]) => `<li><a class="mia" href="${esc(enlaceQuien(tipo, i))}">${esc(tipo === "caballo" ? bonito(x) : x)}</a></li>`).join("")}</ul>${l.length > 25 ? `<p class="fuente">Hay ${l.length - 25} más: escribe algo más del nombre.</p>` : ""}` : ""; };
+  caja.oninput = () => {
+    texto = caja.value;
+    const t = sinTildes(texto.trim()).split(/\s+/).filter(Boolean);
+    if (t.join("").length < 2) { z.innerHTML = ""; return; }
+    z.innerHTML = lista(t, gente, "jinete", "Jinetes y amazonas") + lista(t, cab, "caballo", "Caballos") || `<p class="panel vacio">Nadie con ese nombre en las actas publicadas.</p>`;
+  };
+  if (texto) caja.oninput();
+}
+async function quien(tipo, id) {
+  const ds = await todas(), k = tipo === "jinete" ? "jinetes" : "caballos", d = [...ds].reverse().find(x => x[k][id]);
+  if (!d) { main.innerHTML = `<h1>No encontrado</h1><p style="margin-top:.5rem"><a href="#/buscar">Buscar otro nombre</a></p>`; return; }
+  const crudo = d[k][id], n = tipo === "caballo" ? bonito(crudo) : crudo, h = historial(ds, tipo, id), si = sigo(tipo, id);
+  const pareja = f => tipo === "jinete" ? (f.caballo ? `<a href="${esc(enlaceQuien("caballo", f.c))}">${esc(bonito(f.caballo))}</a>` : "") : f.j ? `<a href="${esc(enlaceQuien("jinete", f.j))}">${esc(f.jinete)}</a>` : esc(f.jinete);
+  const porAnio = [...new Set(h.map(x => x.d.temporada))];
+  main.innerHTML = `<a class="volver" href="#/buscar">Buscar</a><h1>${esc(n)}</h1><p class="suave" style="margin:.2rem 0 .8rem">${tipo === "caballo" ? "Caballo" : "Jinete o amazona"} · ${plural(h.length, "resultado", "resultados")}</p>
+<button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
+${porAnio.map(t => `<h2 class="mes">${t}</h2><div class="tabla"><table><thead><tr><th class="pos">Pos.</th><th>Prueba</th><th class="res">Resultado</th></tr></thead><tbody>${h.filter(x => x.d.temporada === t).map(({ a, p, f, d }) => {
+    const e = d.eventos.find(x => x.id === a.evento), nom = esc(bonito(p.nombre));
+    return `<tr class="${PODIO[f.pos] || ""}"><td class="pos">${esc(f.pos || "–")}</td><td>${e ? `<a class="jin" href="${esc(enlaceCita(e))}">${nom}</a>` : `<span class="jin">${nom}</span>`}<span class="cbl">${esc(corta(a.fecha))} · ${esc(e?.nombre || bonito(a.titulo))}${p.general ? " · Clasificación final" : ""}</span><span class="cbl">${pareja(f)}</span></td><td class="res">${esc(f.res || "–")}</td></tr>`;
+  }).join("")}</tbody></table></div>`).join("")}<p class="fuente">Solo cuentan las actas que la web ha podido leer. Las publicadas como imagen no aparecen aquí.</p>`;
+  $("#seguir").onclick = ev => {
+    const l = seguidos(), ya = sigo(tipo, id), ok = memoria.poner("seguidos", ya ? l.filter(x => x.tipo !== tipo || x.id !== id) : [...l, { tipo, id, nombre: crudo }]);
+    if (!ok) { $("#aviso").hidden = false; return; }
+    ev.currentTarget.setAttribute("aria-pressed", !ya); $("#seguir span").textContent = ya ? "Seguir" : "Siguiendo";
+  };
+}
+
+/* ---------- Navegación ---------- */
+const VISTAS = { "": inicio, clasificacion, calendario, mapa, evento, buscar, jinete: q => quien("jinete", q.id), caballo: q => quien("caballo", q.id) };
+const PESTANA = { evento: "calendario", jinete: "buscar", caballo: "buscar" };
+let cola = Promise.resolve(), primera = true;
+const pintar = () => cola = cola.then(dibujar);
+async function dibujar() {
+  const m = /^#\/([a-z]*)(?:\?(.*))?$/.exec(location.hash) || ["", "", ""], v = Object.hasOwn(VISTAS, m[1]) ? m[1] : "";
+  document.querySelectorAll("nav.pie a").forEach(a => a.dataset.v === (PESTANA[v] ?? v) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (mapaL) { mapaL.remove(); mapaL = null; }
+  try {
+    if (!indice) {
+      indice = await json("indice.json");
+      $("#pie").innerHTML = `<p>Web no oficial. Los datos son de la ${ext("https://fharagonesa.es/", "Federación Hípica Aragonesa")} y la ${ext("https://rfhe.com/", "RFHE")}. Si algo no coincide, vale el documento oficial.</p><p>Última comprobación: ${esc(momento(indice.comprobado))}.</p><p><button class="btn sec" id="instala" hidden>Instalar en este dispositivo</button></p>`;
+      botonInstalar();
+    }
+    await VISTAS[v](Object.fromEntries(new URLSearchParams(m[2] || "")));
+    document.title = ($("h1", main)?.textContent || "Inicio") + " · Hípica Aragón";
+    if (foco) { $(`[data-f="${foco}"]`)?.focus({ preventScroll: true }); foco = null; }
+    else if (!primera) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    primera = false;
+    avisoRed();
+  } catch (err) {
+    console.error(err);
+    main.innerHTML = `<h1>No se han podido cargar los datos</h1><p style="margin:.5rem 0 1rem">Comprueba la conexión y vuelve a intentarlo.</p><button class="btn" id="otra">Reintentar</button>`;
+    $("#otra").onclick = pintar;
+  }
+}
+addEventListener("hashchange", () => { if (/^#\//.test(location.hash) || !location.hash) pintar(); });
+addEventListener("DOMContentLoaded", async () => {
+  await pintar();
+  if (!("serviceWorker" in navigator) || !location.protocol.startsWith("http")) return;
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("Sin modo sin conexión:", e));
+});
+
+/* ---------- Conexión e instalación ---------- */
+function avisoRed() {
+  const z = $("#red"), dias = indice ? Math.floor((Date.now() - new Date(indice.comprobado)) / 864e5) : 0;
+  const t = copia ? `Sin conexión con la web: ves la copia guardada, comprobada el ${momento(indice?.comprobado)}.`
+    : dias >= 3 ? `Estos datos llevan ${dias} días sin actualizarse. Compruébalos en la web oficial.` : "";
+  z.textContent = t; z.hidden = !t;
+}
+addEventListener("online", () => { if (copia) { copia = false; indice = null; temporadas = {}; pintar(); } });
+let instalar = null;
+addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); instalar = ev; botonInstalar(); });
+addEventListener("appinstalled", () => { instalar = null; botonInstalar(); });
+function botonInstalar() {
+  const b = $("#instala");
+  if (!b) return;
+  b.hidden = !instalar;
+  b.onclick = async () => { const i = instalar; instalar = null; await i.prompt(); botonInstalar(); };
+}
+</script>
+</body>
+</html>

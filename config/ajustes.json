@@ -1,0 +1,41 @@
+{
+  "temporadas": [2026, 2027],
+  "abreviar_menores": true,
+  "api": "https://fharagonesa.es/wp-json/tribe/events/v1/events",
+  "resultados": "https://fharagonesa.es/resultados/",
+  "calendario": "https://fharagonesa.es/calendario/",
+  "rfhe": {"2027": "https://rfhe.com/wp-content/uploads/2026/11/6-2-Solicitudes-concurso-calendario-2027.pdf"},
+  "competiciones": [
+    {"id": "copa-salto", "nombre": "Copa Reino de Aragón de Salto", "disciplina": "salto", "patron": "copa reino.*salto"},
+    {"id": "camp-salto", "nombre": "Campeonato de Aragón de Salto", "disciplina": "salto", "patron": "campeonato de arag.*salto"},
+    {"id": "jjee-salto", "nombre": "Juegos Escolares de Salto", "disciplina": "salto", "patron": "jjee|juegos.*salto"},
+    {"id": "alma", "nombre": "Trofeo Alma de Caballo", "disciplina": "salto", "patron": "alma de caballo"},
+    {"id": "copa-vaquera", "nombre": "Copa Reino de Aragón de Doma Vaquera", "disciplina": "vaquera", "patron": "copa reino.*vaquera"},
+    {"id": "camp-vaquera", "nombre": "Campeonato de Aragón de Doma Vaquera", "disciplina": "vaquera", "patron": "campeonato de arag.*vaquera"},
+    {"id": "camp-doma", "nombre": "Campeonato de Aragón y Juegos Escolares de Doma Clásica", "disciplina": "doma", "patron": "jjee|campeonato de arag|mejor resultado y final"},
+    {"id": "copa-raid", "nombre": "Copa Reino de Aragón de Raid", "disciplina": "raid", "patron": "copa reino"},
+    {"id": "camp-raid", "nombre": "Campeonato de Aragón de Raid", "disciplina": "raid", "patron": "campeonato de arag"}
+  ],
+  "actas": {
+    "2026/09/resultadosgenerales.pdf": {"fecha": "2026-09-13", "nota": "El acta lleva impresa la fecha 14/9/2025; por contenido y página corresponde al 13/9/2026."},
+    "2026/09/resultadosfinales-1.pdf": {"fecha": "2026-06-21", "disciplina": "doma", "evento": "final-xliii-jjee-y-campeonato-de-aragon-de-doma-clasica"},
+    "2026/09/resultadoscopareino2026.pdf": {"fecha": "2026-09-13"},
+    "2026/09/resultadoscampeonatoaragon2026.pdf": {"fecha": "2026-09-13"},
+    "2026/09/Campeones-Campeonato-de-Aragon.pdf": {"fecha": "2026-09-12", "disciplina": "raid"},
+    "2026/10/Campeones-Copa-Reino-Aragon-1.pdf": {"fecha": "2026-09-12", "disciplina": "raid"},
+    "2026/09/Resultados-IX-Raid-Villa-de-Goya-12-9-2026.pdf": {"fecha": "2026-09-12", "disciplina": "raid"},
+    "2026/09/Resultados-CEI-1E-Yeguada-Villa-de-Goya-12-9-2026.pdf": {"disciplina": "raid"},
+    "2026/09/Resultados-CEIYJ-1E-Yeguada-Villa-de-Goya-12-9-2026.pdf": {"disciplina": "raid"},
+    "2026/05/Envio-resultados-Novallas-24-mayo-2026.pdf": {"fecha": "2026-05-24", "disciplina": "raid"},
+    "2026/07/Prueba-CEAP-40.pdf": {"fecha": "2026-06-13", "disciplina": "raid"},
+    "2026/07/Prueba-CEAP-60.pdf": {"fecha": "2026-06-13", "disciplina": "raid"},
+    "2026/07/Prueba-CEA-0-80.pdf": {"fecha": "2026-06-13", "disciplina": "raid"},
+    "2026/01/RESULTADOS-Campeonato-Aragon-Raid-2025.pdf": {"omitir": true},
+    "2026/12/resultados_III_concurso_nacional_volteo_aragon_2026.pdf": {"fecha": "2026-12-12", "disciplina": "volteo"}
+  },
+  "eventos": {
+    "3-4 Copa Reino de Aragón": {"titulo": "3ª y 4ª Jornada Copa Reino Aragón Doma Vaquera", "disciplina": "vaquera"},
+    "IV COPA FEDERACIONES DOMA CLÁSICA": {"disciplina": "doma"},
+    "IV Fase Copa Federaciones 2026 y CDT Federación Hípica Aragonesa": {"disciplina": "doma"}
+  }
+}
