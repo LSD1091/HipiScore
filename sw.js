@@ -2,7 +2,7 @@
 "use strict";
 const WEB = "hipica-web-__VERSION__"; // La publicación pone aquí una huella de los archivos.
 const DATOS = "hipica-datos";
-const ARCHIVOS = ["index.html", "manifest.webmanifest", "leaflet/leaflet.js", "leaflet/leaflet.css", "iconos/192.png",
+const ARCHIVOS = ["index.html", "manifest.webmanifest", "leaflet/leaflet.js", "leaflet/leaflet.css", "iconos/192.png", "iconos/logo.svg",
   "fuentes/barlow-condensed-latin-600-normal.woff2", "fuentes/barlow-condensed-latin-700-normal.woff2",
   "fuentes/barlow-latin-400-normal.woff2", "fuentes/barlow-latin-600-normal.woff2"];
 
