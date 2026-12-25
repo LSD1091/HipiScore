@@ -10,14 +10,11 @@ Web con el calendario, los resultados y las clasificaciones de hípica de Zarago
 
 No se ha encontrado permiso expreso para reutilizar estos datos. La web lleva `noindex` hasta tener la autorización de la federación.
 
-## Menores
+## Nombres de menores
 
-Las actas no dicen la edad. La web abrevia a iniciales, sin ficha propia, a quien aparece en:
+La web muestra los nombres completos, tal como los publica la federación en sus actas. Las licencias nunca se guardan.
 
-- categorías de edad, ponis o Juegos Escolares;
-- pruebas de hasta 0,80 m, si nunca compite en 1,10 m o más, en caballos jóvenes ni en categorías de adultos.
-
-Algún menor que solo compita en 0,90 m o más puede salir con su nombre, y algún adulto con iniciales. Para mostrar todos los nombres, pon `"abreviar_menores": false` en `config/ajustes.json`. Las licencias nunca se guardan.
+Con `"abreviar_menores": true` en `config/ajustes.json` se muestran solo las iniciales, sin ficha propia, de quien aparece en categorías de edad, ponis o Juegos Escolares, o solo compite hasta 0,80 m. Las actas no dicen la edad, así que es una aproximación. Si una familia pide retirar un nombre, actívalo mientras se resuelve.
 
 ## Uso
 

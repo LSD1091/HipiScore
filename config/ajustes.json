@@ -1,6 +1,6 @@
 {
   "temporadas": [2026, 2027],
-  "abreviar_menores": true,
+  "abreviar_menores": false,
   "api": "https://fharagonesa.es/wp-json/tribe/events/v1/events",
   "resultados": "https://fharagonesa.es/resultados/",
   "calendario": "https://fharagonesa.es/calendario/",
