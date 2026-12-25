@@ -478,6 +478,7 @@ async function buscar() {
   const ds = await todas(), gente = new Map(), cab = new Map();
   ds.forEach(d => { Object.entries(d.jinetes).forEach(([i, n]) => gente.set(i, n)); Object.entries(d.caballos).forEach(([i, n]) => cab.set(i, n)); });
   main.innerHTML = `<h1>Buscar</h1><label class="campo" style="margin:.8rem 0 .6rem">Jinete, amazona o caballo<input type="search" id="busca" autocomplete="off" placeholder="Nombre o apellido" value="${esc(texto)}"></label><div id="coinc" aria-live="polite"></div>
+<p style="margin-top:1rem"><a class="btn" href="#/comparar">Comparar dos jinetes</a></p>
 <p class="fuente">Hay ${gente.size} jinetes y amazonas y ${cab.size} caballos en las actas publicadas.${indice.menores ? " Los menores aparecen solo con sus iniciales y no tienen ficha propia: búscalos por su caballo." : ""}</p>`;
   const caja = $("#busca"), z = $("#coinc");
   const lista = (t, m, tipo, n) => { const l = [...m].filter(([, x]) => t.every(y => sinTildes(x).includes(y))).sort((a, b) => a[1].localeCompare(b[1], "es")); return l.length ? `<h2 class="mes">${n}</h2><ul class="lista">${l.slice(0, 25).map(([i, x]) => `<li><a class="mia" href="${esc(enlaceQuien(tipo, i))}">${esc(tipo === "caballo" ? bonito(x) : x)}</a></li>`).join("")}</ul>${l.length > 25 ? `<p class="fuente">Hay ${l.length - 25} más: escribe algo más del nombre.</p>` : ""}` : ""; };
@@ -572,7 +573,7 @@ async function quien(tipo, id) {
   const grupos = new Map();
   h.forEach(x => { const k = `${DISC[x.a.disciplina] || "Otras pruebas"} ${x.d.temporada}`; grupos.set(k, [...(grupos.get(k) || []), x]); });
   main.innerHTML = `<a class="volver" href="#/buscar">Buscar</a><h1>${esc(n)}</h1><p class="suave" style="margin:.2rem 0 .8rem">${tipo === "caballo" ? "Caballo" : "Jinete o amazona"} · ${plural(h.length, "resultado", "resultados")}</p>
-<div class="btns"><button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button>${h.length ? `<a class="btn sec" href="${esc(enlaceComparar(tipo, id))}">Comparar</a>` : ""}</div><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
+<div class="btns"><button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button>${h.length ? `<a class="btn sec" href="${esc(enlaceComparar(tipo, id))}">Comparar con ${tipo === "jinete" ? "otro jinete" : "otro caballo"}</a>` : ""}</div><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
 <div id="bloques" style="margin-top:1.4rem"></div><p class="fuente">Solo cuentan las actas que la web ha podido leer. Las publicadas como imagen no aparecen aquí.</p>`;
   grupos.forEach((l, k) => { const s = document.createElement("section"); $("#bloques").append(s); bloque(s, k, l, tipo, pareja); });
   $("#seguir").onclick = ev => {
@@ -593,14 +594,13 @@ function mejores(ds, tipo, id) {
 async function comparar(q) {
   const ds = await todas(), tipo = q.tipo === "caballo" ? "caballo" : "jinete", k = tipo === "jinete" ? "jinetes" : "caballos", clave = tipo === "jinete" ? "j" : "c";
   const gente = new Map(ds.flatMap(d => Object.entries(d[k]))), nom = i => tipo === "caballo" ? bonito(gente.get(i)) : gente.get(i), otro = tipo === "jinete" ? "otro jinete" : "otro caballo";
-  if (!gente.has(q.a)) { main.innerHTML = `<h1>Comparar</h1><p style="margin-top:.5rem">Elige primero a alguien en <a href="#/buscar">Buscar</a> y toca «Comparar» en su ficha.</p>`; return; }
-  const A = mejores(ds, tipo, q.a);
-  if (!gente.has(q.b) || q.a === q.b) {
+  const hayA = gente.has(q.a), A = hayA ? mejores(ds, tipo, q.a) : new Map();
+  if (!hayA || !gente.has(q.b) || q.a === q.b) {
     const veces = new Map();
     A.forEach((_, p) => new Set(p.filas.map(f => f[clave])).forEach(i => i && i !== q.a && veces.set(i, (veces.get(i) || 0) + 1)));
-    const lista = l => `<ul class="lista">${l.map(i => `<li><a class="mia" href="${esc(enlaceComparar(tipo, q.a, i))}"><span>${esc(nom(i))}</span><span class="suave chico">${veces.has(i) ? plural(veces.get(i), "prueba juntos", "pruebas juntos") : "Sin coincidir"}</span></a></li>`).join("")}</ul>`;
+    const lista = l => `<ul class="lista">${l.map(i => `<li><a class="mia" href="${esc(hayA ? enlaceComparar(tipo, q.a, i) : enlaceComparar(tipo, i))}"><span>${esc(nom(i))}</span><span class="suave chico">${!hayA ? "" : veces.has(i) ? plural(veces.get(i), "prueba juntos", "pruebas juntos") : "Sin coincidir"}</span></a></li>`).join("")}</ul>`;
     const cerca = [...veces.keys()].sort((x, y) => veces.get(y) - veces.get(x) || nom(x).localeCompare(nom(y), "es")).slice(0, 8);
-    main.innerHTML = `<a class="volver" href="${esc(enlaceQuien(tipo, q.a))}">${esc(nom(q.a))}</a><h1>Comparar con ${otro}</h1><label class="campo" style="margin:.8rem 0 .6rem">Nombre<input type="search" id="busca" autocomplete="off" placeholder="${tipo === "jinete" ? "Nombre o apellido" : "Nombre del caballo"}"></label><div id="coinc" aria-live="polite"></div>
+    main.innerHTML = `${hayA ? `<a class="volver" href="${esc(enlaceQuien(tipo, q.a))}">${esc(nom(q.a))}</a><h1>Comparar con ${otro}</h1>` : `<a class="volver" href="#/buscar">Buscar</a><h1>Comparar</h1><p class="suave" style="margin-top:.2rem">Elige al primero. Después elegirás al segundo.</p>`}<label class="campo" style="margin:.8rem 0 .6rem">Nombre<input type="search" id="busca" autocomplete="off" placeholder="${tipo === "jinete" ? "Nombre o apellido" : "Nombre del caballo"}"></label><div id="coinc" aria-live="polite"></div>
 ${cerca.length ? `<div id="cerca"><h2 class="mes">Con quien más ha coincidido</h2>${lista(cerca)}</div>` : ""}`;
     $("#busca").oninput = ev => {
       const w = sinTildes(ev.target.value.trim()).split(/\s+/).filter(Boolean), si = w.join("").length > 1;
@@ -664,7 +664,13 @@ addEventListener("hashchange", () => { if (/^#\//.test(location.hash) || !locati
 addEventListener("DOMContentLoaded", async () => {
   await pintar();
   if (!("serviceWorker" in navigator) || !location.protocol.startsWith("http")) return;
-  navigator.serviceWorker.register("sw.js").catch(e => console.warn("Sin modo sin conexión:", e));
+  // Con una versión nueva la página se recarga sola, también si la app seguía abierta en segundo plano.
+  let habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (habia) location.reload(); habia = true; });
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  } catch (e) { console.warn("Sin modo sin conexión:", e); }
 });
 
 /* ---------- Conexión e instalación ---------- */

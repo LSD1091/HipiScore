@@ -31,7 +31,8 @@ addEventListener("activate", ev => ev.waitUntil((async () => {
 // Primero la red; si no responde a tiempo, la copia guardada.
 async function red(peticion, cache, clave, espera) {
   const c = await caches.open(cache);
-  const deRed = fetch(peticion).then(async r => {
+  // GitHub deja guardar las páginas 10 minutos: se pregunta siempre si hay una nueva.
+  const deRed = fetch(peticion.url, { cache: "no-cache" }).then(async r => {
     if (!r.ok) throw new Error(r.status);
     await c.put(clave, r.clone());
     return r;
