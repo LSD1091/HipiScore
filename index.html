@@ -129,6 +129,17 @@ details.pr .nota{margin:.2rem .9rem .8rem}h3.acta{margin:1.3rem 0 .5rem}
 .filtros label{min-width:0}
 .bar{margin:.1rem .9rem .6rem;font-size:.88rem;color:var(--suave)}
 td .dt{font-size:.82rem}
+.graf{position:relative;padding:.7rem .6rem .4rem;margin:.6rem 0 .7rem}
+.graf svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.graf text{font:400 12px Barlow,sans-serif;fill:var(--suave)}.graf text.val{font-weight:600;font-size:13px;fill:var(--tinta)}
+.graf .rej{stroke:var(--linea);stroke-width:1}.graf .guia{stroke:var(--suave);stroke-width:1}
+.graf .lin{fill:none;stroke:var(--azul);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.graf circle{fill:var(--azul);stroke:var(--papel);stroke-width:1.5}
+.graf .cruz{stroke:var(--suave);stroke-width:1.8;stroke-linecap:round}.graf .cruz.activa{stroke:var(--tinta);stroke-width:3}
+.globo{min-height:4.2rem;font-size:.88rem;padding:.2rem .3rem 0}.globo b{font-size:1rem}
+.resumen{display:flex;gap:1.8rem;margin:.5rem 0 .8rem}.resumen b{display:block;font:700 2rem/1 "Barlow Condensed",sans-serif}
+.metrica{display:inline-flex;border:1.5px solid var(--linea);border-radius:5px;overflow:hidden;margin-top:.7rem}
+.metrica button{background:none;border:0;min-height:2.75rem;padding:.3rem 1rem}.metrica button[aria-pressed=true]{background:var(--tinta);color:var(--papel);font-weight:600}
 </style>
 </head>
 <body>
@@ -464,18 +475,81 @@ async function buscar() {
   };
   if (texto) caja.oninput();
 }
+/* ---------- Gráfica de resultados ---------- */
+// Arriba siempre lo mejor: primer puesto, menos penalización o más nota.
+const METRICA = {
+  puesto: { n: "Puesto", mejor: "menos", dice: v => `${v}.º`, min: () => 1, valor: x => /^\d+$/.test(x.f.pos) ? +x.f.pos : null },
+  puntos: { n: "Penalización", mejor: "menos", dice: v => v.toLocaleString("es-ES"), min: () => 0, valor: x => { const m = !x.p.general && /^(\d+(?:[.,]\d+)?) puntos/.exec(x.f.res); return m ? +m[1].replace(",", ".") : null; } },
+  nota: { n: "Nota", mejor: "mas", dice: v => v.toLocaleString("es-ES", { maximumFractionDigits: 1 }) + "%", min: v => Math.max(0, Math.floor(Math.min(...v) / 5) * 5), valor: x => { const m = /^(\d+(?:[.,]\d+)?)\s?%/.exec(x.f.res); return m ? +m[1].replace(",", ".") : null; } }
+};
+const conDato = (l, m) => l.filter(x => METRICA[m].valor(x) != null).length;
+function grafico(caja, l, m, une) {
+  const M = METRICA[m], v = l.map(M.valor), hay = v.filter(x => x != null), min = M.min(hay), max = Math.max(...hay, min + (m === "puesto" ? 2 : 4));
+  const W = 340, H = 200, I = m === "nota" ? 38 : 30, D = 16, A = 22, B = 40;
+  const X = i => I + 8 + (l.length > 1 ? i * (W - I - D - 8) / (l.length - 1) : (W - I - D) / 2);
+  const Y = n => { const k = (n - min) / (max - min); return A + (M.mejor === "menos" ? k : 1 - k) * (H - A - B); };
+  const paso = [1, 2, 5, 10, 20, 50].find(x => (max - min) / x <= 5) || 100, ticks = [min];
+  for (let n = Math.ceil((min + .01) / paso) * paso; n <= max; n += paso) if (n - min >= paso * .6) ticks.push(n);
+  const cada = Math.ceil(l.length / 5), r = l.length > 20 ? 4 : 5, ult = v.findLastIndex(x => x != null), Q = H - 27;
+  let camino = "", sigue = false;
+  v.forEach((n, i) => { if (n == null) { sigue = false; return; } camino += `${sigue ? "L" : "M"}${X(i).toFixed(1)} ${Y(n).toFixed(1)}`; sigue = true; });
+  const cruz = i => `<path class="cruz" data-i="${i}" d="M${X(i) - 3} ${Q - 3}l6 6m0-6l-6 6"/>`;
+  caja.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${M.n} en cada prueba, por orden de fecha. Los mismos datos están en la tabla de abajo. Con las flechas se recorren las pruebas.">
+${ticks.map(n => `<line class="rej" x1="${I}" x2="${W - D + 6}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${I - 6}" y="${Y(n) + 4}" text-anchor="end">${M.dice(n)}</text>`).join("")}
+${l.map((x, i) => i % cada ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === l.length - 1 ? "end" : "middle"}">${esc(fmt(x.a.fecha, { day: "numeric", month: "short" }))}</text>`).join("")}
+<line class="guia" y1="${A - 6}" y2="${H - 20}" hidden/>${une ? `<path class="lin" d="${camino}"/>` : ""}${v.map((n, i) => n == null ? cruz(i) : `<circle cx="${X(i)}" cy="${Y(n)}" r="${r}" data-i="${i}"/>`).join("")}
+<text class="val" x="${Math.min(X(ult), W - 16)}" y="${Y(v[ult]) - 10}" text-anchor="middle">${M.dice(v[ult])}</text></svg><div class="globo" aria-live="polite"></div>`;
+  const svg = $("svg", caja), guia = $(".guia", caja), globo = $(".globo", caja);
+  let act = -1;
+  const ver = i => {
+    if (i === act) return;
+    act = i; guia.removeAttribute("hidden"); guia.setAttribute("x1", X(i)); guia.setAttribute("x2", X(i));
+    svg.querySelectorAll("circle").forEach(c => c.setAttribute("r", +c.dataset.i === i ? r + 2.500 : r));
+    svg.querySelectorAll(".cruz").forEach(c => c.classList.toggle("activa", +c.dataset.i === i));
+    const { a, p, f, con } = l[i];
+    globo.innerHTML = `<b>${esc([f.pos && `${f.pos}.º de ${p.filas.length}`, f.res].filter(Boolean).join(" · ") || "Sin resultado")}</b><br>${esc(bonito(p.nombre))}${p.general ? " (clasificación final)" : ""}${con ? ` · ${esc(con)}` : ""}<br><span class="suave">${esc(corta(a.fecha))}</span>`;
+  };
+  globo.innerHTML = `<span class="suave">Toca la gráfica para ver cada prueba. Cuanto más arriba, mejor.${v.includes(null) ? ` × ${m === "puntos" ? "sin penalización en el acta: eliminado, retirado o clasificación final" : "sin puesto o nota: eliminado, retirado, no presentado"}.` : ""}</span>`;
+  const cerca = ev => { const c = svg.getBoundingClientRect(), x = (ev.clientX - c.left) * W / c.width; ver(l.reduce((b, _, i) => Math.abs(X(i) - x) < Math.abs(X(b) - x) ? i : b, 0)); };
+  svg.onpointermove = cerca; svg.onpointerdown = cerca;
+  svg.onfocus = () => act < 0 && ver(ult);
+  svg.onkeydown = ev => { const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (d) { ev.preventDefault(); ver(Math.min(l.length - 1, Math.max(0, act + d))); } };
+}
+// Un bloque por temporada y disciplina, con su filtro, resumen, gráfica y tabla.
+function bloque(caja, titulo, h, tipo, pareja) {
+  const n = new Map(); h.forEach(x => x.con && n.set(x.con, (n.get(x.con) || 0) + 1));
+  const con = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+  let quien = "", m = "";
+  const pinta = () => {
+    const l = quien ? h.filter(x => x.con === quien) : h, asc = [...l].sort((a, b) => a.a.fecha.localeCompare(b.a.fecha));
+    const pos = l.map(METRICA.puesto.valor).filter(Boolean), sirven = Object.keys(METRICA).filter(k => conDato(l, k) > 1);
+    if (!sirven.includes(m)) m = sirven[0] || "";
+    const uno = quien || con.length < 2;
+    caja.innerHTML = `<h2>${esc(titulo)}</h2>${con.length > 1 ? `<label class="campo" style="margin-top:.5rem">${tipo === "jinete" ? "Caballo" : "Jinete o amazona"}<select class="con">${opciones([["", `Todos (${h.length})`], ...con.map(([a, b]) => [a, `${a} (${b})`])], quien)}</select></label>` : ""}
+<div class="resumen" style="margin-top:.8rem"><span><b>${l.length}</b><span class="suave chico">${l.length === 1 ? "resultado" : "resultados"}</span></span>${pos.length ? `<span><b>${Math.min(...pos)}.º</b><span class="suave chico">mejor puesto</span></span><span><b>${pos.filter(x => x <= 3).length}</b><span class="suave chico">entre los 3 primeros</span></span>` : ""}</div>
+${sirven.length > 1 ? `<div class="metrica" role="group" aria-label="Qué muestra la gráfica">${sirven.map(k => `<button data-m="${k}" aria-pressed="${k === m}">${METRICA[k].n}</button>`).join("")}</div>` : ""}
+${m ? `<div class="panel graf"></div>` : `<p class="suave chico" style="margin-bottom:.7rem">La gráfica aparecerá cuando haya al menos dos resultados.</p>`}
+<div class="tabla"><table><thead><tr><th class="pos">Pos.</th><th>Prueba</th><th class="res">Resultado</th></tr></thead><tbody>${l.map(({ a, p, f, d }) => {
+      const e = d.eventos.find(x => x.id === a.evento), nom = esc(bonito(p.nombre));
+      return `<tr class="${PODIO[f.pos] || ""}"><td class="pos">${esc(f.pos || "–")}</td><td>${e ? `<a class="jin" href="${esc(enlaceCita(e))}">${nom}</a>` : `<span class="jin">${nom}</span>`}<span class="cbl">${esc(corta(a.fecha))} · ${esc(e?.nombre || bonito(a.titulo))}${p.general ? " · Clasificación final" : ""}</span><span class="cbl">${pareja(f)}</span></td><td class="res">${esc(f.res)}${f.pos ? `<small>de ${p.filas.length}</small>` : ""}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+    if (m) grafico($(".graf", caja), asc, m, uno);
+    if ($(".con", caja)) $(".con", caja).onchange = ev => { quien = ev.target.value; pinta(); $(".con", caja).focus({ preventScroll: true }); };
+    caja.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { m = b.dataset.m; pinta(); $(`[data-m="${m}"]`, caja).focus({ preventScroll: true }); });
+  };
+  pinta();
+}
 async function quien(tipo, id) {
   const ds = await todas(), k = tipo === "jinete" ? "jinetes" : "caballos", d = [...ds].reverse().find(x => x[k][id]);
   if (!d) { main.innerHTML = `<h1>No encontrado</h1><p style="margin-top:.5rem"><a href="#/buscar">Buscar otro nombre</a></p>`; return; }
-  const crudo = d[k][id], n = tipo === "caballo" ? bonito(crudo) : crudo, h = historial(ds, tipo, id), si = sigo(tipo, id);
+  const crudo = d[k][id], n = tipo === "caballo" ? bonito(crudo) : crudo, h = historial(ds, tipo, id).map(x => ({ ...x, con: tipo === "jinete" ? bonito(x.f.caballo) : x.f.jinete })), si = sigo(tipo, id);
   const pareja = f => tipo === "jinete" ? (f.caballo ? `<a href="${esc(enlaceQuien("caballo", f.c))}">${esc(bonito(f.caballo))}</a>` : "") : f.j ? `<a href="${esc(enlaceQuien("jinete", f.j))}">${esc(f.jinete)}</a>` : esc(f.jinete);
-  const porAnio = [...new Set(h.map(x => x.d.temporada))];
+  const grupos = new Map();
+  h.forEach(x => { const k = `${DISC[x.a.disciplina] || "Otras pruebas"} ${x.d.temporada}`; grupos.set(k, [...(grupos.get(k) || []), x]); });
   main.innerHTML = `<a class="volver" href="#/buscar">Buscar</a><h1>${esc(n)}</h1><p class="suave" style="margin:.2rem 0 .8rem">${tipo === "caballo" ? "Caballo" : "Jinete o amazona"} · ${plural(h.length, "resultado", "resultados")}</p>
 <button class="btn sec seguir" id="seguir" aria-pressed="${si}">${CORAZON}<span>${si ? "Siguiendo" : "Seguir"}</span></button><p id="aviso" class="nota" role="status" style="margin-top:.6rem" hidden>El navegador no permite guardar favoritos.</p>
-${porAnio.map(t => `<h2 class="mes">${t}</h2><div class="tabla"><table><thead><tr><th class="pos">Pos.</th><th>Prueba</th><th class="res">Resultado</th></tr></thead><tbody>${h.filter(x => x.d.temporada === t).map(({ a, p, f, d }) => {
-    const e = d.eventos.find(x => x.id === a.evento), nom = esc(bonito(p.nombre));
-    return `<tr class="${PODIO[f.pos] || ""}"><td class="pos">${esc(f.pos || "–")}</td><td>${e ? `<a class="jin" href="${esc(enlaceCita(e))}">${nom}</a>` : `<span class="jin">${nom}</span>`}<span class="cbl">${esc(corta(a.fecha))} · ${esc(e?.nombre || bonito(a.titulo))}${p.general ? " · Clasificación final" : ""}</span><span class="cbl">${pareja(f)}</span></td><td class="res">${esc(f.res || "–")}</td></tr>`;
-  }).join("")}</tbody></table></div>`).join("")}<p class="fuente">Solo cuentan las actas que la web ha podido leer. Las publicadas como imagen no aparecen aquí.</p>`;
+<div id="bloques" style="margin-top:1.4rem"></div><p class="fuente">Solo cuentan las actas que la web ha podido leer. Las publicadas como imagen no aparecen aquí.</p>`;
+  grupos.forEach((l, k) => { const s = document.createElement("section"); $("#bloques").append(s); bloque(s, k, l, tipo, pareja); });
   $("#seguir").onclick = ev => {
     const l = seguidos(), ya = sigo(tipo, id), ok = memoria.poner("seguidos", ya ? l.filter(x => x.tipo !== tipo || x.id !== id) : [...l, { tipo, id, nombre: crudo }]);
     if (!ok) { $("#aviso").hidden = false; return; }
