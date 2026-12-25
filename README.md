@@ -1,4 +1,4 @@
-# Hípica Aragón
+# HipiScore
 
 Web con el calendario, los resultados y las clasificaciones de hípica de Zaragoza y Aragón. No es oficial.
 

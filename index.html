@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Calendario, resultados y clasificaciones de hípica en Zaragoza y Aragón.">
-<title>Hípica Aragón</title>
-<meta name="theme-color" content="#143324">
+<meta name="description" content="HipiScore: calendario, resultados y clasificaciones de hípica en Zaragoza y Aragón.">
+<title>HipiScore</title>
+<meta name="theme-color" content="#0f2348">
+<meta name="application-name" content="HipiScore">
+<meta name="apple-mobile-web-app-title" content="HipiScore">
+<meta property="og:site_name" content="HipiScore">
+<meta property="og:title" content="HipiScore">
+<meta property="og:description" content="Calendario, resultados y clasificaciones de hípica en Zaragoza y Aragón.">
+<meta property="og:image" content="https://lsd1091.github.io/Web-Hipica/iconos/512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/192.png">
 <link rel="apple-touch-icon" href="iconos/apple-180.png">
@@ -18,9 +24,9 @@
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fuentes/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:400;src:url(fuentes/barlow-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:600;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
-/* Verde de paddock; el rojo y el blanco son los de las barras de salto. */
-:root{--fondo:#eaeeea;--papel:#fff;--tinta:#16211b;--suave:#53625a;--linea:#cdd7d0;--azul:#17623f;--rojo:#c0272d;--marca:#dcebe1;--aviso:#fff1cc;--aviso-t:#5c4300;--noche:#143324;--noche-t:#f3f7f4;--noche-s:#b3c7bb}
-@media (prefers-color-scheme:dark){:root{--fondo:#101713;--papel:#19231d;--tinta:#ecf2ee;--suave:#a2b2a8;--linea:#334239;--azul:#7fd0a3;--rojo:#ff7f80;--marca:#1f3d2d;--aviso:#40330d;--aviso-t:#ffe39a;--noche:#0f2a1d}}
+/* Azul marino; el rojo y el blanco son los de las barras de salto. */
+:root{--fondo:#ebeef4;--papel:#fff;--tinta:#131c2e;--suave:#51607a;--linea:#cbd3e0;--azul:#1b4390;--rojo:#c0272d;--marca:#dbe5f6;--aviso:#fff1cc;--aviso-t:#5c4300;--noche:#0f2348;--noche-t:#f3f6fb;--noche-s:#b1c1dc}
+@media (prefers-color-scheme:dark){:root{--fondo:#0b1220;--papel:#141e31;--tinta:#e9eef7;--suave:#a0aec6;--linea:#2c3a54;--azul:#8db4f5;--rojo:#ff7f80;--marca:#1e3358;--aviso:#40330d;--aviso-t:#ffe39a;--noche:#122a57}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:400 1rem/1.45 Barlow,system-ui,sans-serif;padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
@@ -57,8 +63,8 @@ section{margin-bottom:1.6rem}
 .puerta h2{font-size:1.9rem}
 .cuenta{display:flex;align-items:baseline;gap:.5rem;margin:.7rem 0 .8rem;font:700 1.35rem/1 "Barlow Condensed",sans-serif}
 .cuenta b{font-size:4rem;line-height:.85;font-variant-numeric:tabular-nums}
-.puerta .btn{background:var(--noche-t);color:#143324;border-color:var(--noche-t)}
-.puerta .btn.sec{background:transparent;color:var(--noche-t);border-color:#6f8a7c}
+.puerta .btn{background:var(--noche-t);color:#0f2348;border-color:var(--noche-t)}
+.puerta .btn.sec{background:transparent;color:var(--noche-t);border-color:#7488ad}
 .btns{display:flex;flex-wrap:wrap;gap:.6rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.4rem 1rem;border-radius:5px;border:1.5px solid var(--tinta);background:var(--tinta);color:var(--papel);font-weight:600;text-decoration:none}
 .btn.sec{background:transparent;color:var(--tinta);border-color:var(--linea)}
@@ -109,7 +115,7 @@ dt{color:var(--suave)}dd{margin:0;overflow-wrap:anywhere}
 .mia{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;padding:.7rem .9rem;text-decoration:none;color:inherit;align-items:center}
 .mia b{font:700 1.5rem/1 "Barlow Condensed",sans-serif}
 
-.tiempo{margin-top:.8rem;padding-top:.7rem;border-top:1px solid #35563f}.tiempo a{color:inherit}
+.tiempo{margin-top:.8rem;padding-top:.7rem;border-top:1px solid #34507f}.tiempo a{color:inherit}
 .dd-t p+p,.tiempo p+p{margin-top:.3rem}
 footer{border-top:1px solid var(--linea);padding:1rem 0 1.4rem;font-size:.88rem;color:var(--suave)}
 footer p+p{margin-top:.4rem}
@@ -145,8 +151,8 @@ td .dt{font-size:.82rem}
 <body>
 <a class="salto" href="#contenido">Ir al contenido</a>
 <header class="cab"><div class="ancho"><a href="#/">
-<svg class="logo" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 0v20M26 0v20" stroke="#f3f7f4" stroke-width="3"/><path d="M3 5h22M3 12h22" stroke="#fff" stroke-width="4"/><path d="M3 5h22M3 12h22" stroke="#d8343a" stroke-width="4" stroke-dasharray="5.500 5.500"/></svg>
-Hípica Aragón</a></div></header>
+<svg class="logo" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 0v20M26 0v20" stroke="#f3f6fb" stroke-width="3"/><path d="M3 5h22M3 12h22" stroke="#fff" stroke-width="4"/><path d="M3 5h22M3 12h22" stroke="#d8343a" stroke-width="4" stroke-dasharray="5.500 5.500"/></svg>
+HipiScore</a></div></header>
 <div class="ancho" role="status"><p id="red" class="nota" style="margin:1rem 0 0" hidden></p></div>
 <main id="contenido" class="ancho" tabindex="-1"><p class="vacio">Cargando datos…</p></main>
 <footer><div class="ancho" id="pie"></div></footer>
@@ -245,13 +251,13 @@ function ics(lista) {
   };
   const sig = s => { const d = dia(s); d.setDate(d.getDate() + 1); return iso(d).replace(/-/g, ""); };
   const sello = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hipica Aragon//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HipiScore//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for (const p of lista) {
     const es = estado(p);
     L.push("BEGIN:VEVENT", `UID:${p.id}@hipica-aragon`, `DTSTAMP:${sello}`,
       `DTSTART;VALUE=DATE:${p.inicio.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${sig(p.fin || p.inicio)}`,
       `SUMMARY:${t(`${ESTADOS[es] && es !== "finalizada" ? ESTADOS[es].toUpperCase() + ": " : ""}${p.nombre}`)}`,
-      `DESCRIPTION:${t(`${DISC[p.disciplina] || TIPOS[p.tipo]}\nHorarios: consulta el avance de programa\nFuente: ${p.url}`)}`);
+      `DESCRIPTION:${t(`${DISC[p.disciplina] || TIPOS[p.tipo]}\nHorarios: consulta el avance de programa\nFuente: ${p.url}\nGuardado desde HipiScore`)}`);
     if (lugar(p)) L.push(`LOCATION:${t(lugar(p))}`);
     if (km(p) != null) L.push(`GEO:${p.latitud};${p.longitud}`);
     if (/^https?:/.test(p.url)) L.push(`URL:${p.url}`);
@@ -323,7 +329,7 @@ ${s.estado === "por_confirmar" ? `<p style="margin-top:.5rem"><span class="et oj
   if (u.length) html += `<section><div class="fila"><h2>Últimos resultados</h2><a href="#/clasificacion">Clasificaciones</a></div><ul class="lista">${u.map(p => filaCita(p)).join("")}</ul></section>`;
   main.innerHTML = html;
   alFiltrar("", q);
-  if (s) { $("#ics1").onclick = () => descargar([s], `hipica-${s.inicio}`); tiempo(s, $("#tiempo")); }
+  if (s) { $("#ics1").onclick = () => descargar([s], `hipiscore-${s.inicio}`); tiempo(s, $("#tiempo")); }
   $("#mios").innerHTML = pintaSeguidos(ds);
 }
 const conResultados = ds => new Set(ds.flatMap(d => d.actas).filter(a => a.evento).map(a => a.evento));
@@ -389,7 +395,7 @@ async function calendario(q0) {
   } else html += NADA;
   main.innerHTML = html + `<p class="fuente">Fuente: ${ext("https://fharagonesa.es/eventos/", "calendario de la Federación Hípica Aragonesa")}${d.eventos.some(e => e.fuente === "RFHE") ? ` y ${ext(d.eventos.find(e => e.fuente === "RFHE").url, "solicitudes a la RFHE")}` : ""}.</p>`;
   alFiltrar("calendario", q);
-  if ($("#ics")) $("#ics").onclick = () => descargar(l, `hipica-aragon-${d.temporada}`);
+  if ($("#ics")) $("#ics").onclick = () => descargar(l, `hipiscore-${d.temporada}`);
 }
 let mapaL = null;
 async function mapa(q0) {
@@ -408,10 +414,10 @@ ${sin.length ? `<h2 class="mes">Sin ubicación publicada</h2><ul class="lista">$
   con.forEach(p => { const k = `${p.latitud},${p.longitud}`; g.has(k) ? g.get(k).push(p) : g.set(k, [p]); });
   g.forEach(xs => {
     const ds = new Set(xs.map(p => p.disciplina));
-    L.circleMarker([+xs[0].latitud, +xs[0].longitud], { radius: Math.min(9 + xs.length, 16), color: "#fff", weight: 2, fillColor: ds.size === 1 && COLOR[xs[0].disciplina] || "#143324", fillOpacity: 1 }).addTo(mapaL)
+    L.circleMarker([+xs[0].latitud, +xs[0].longitud], { radius: Math.min(9 + xs.length, 16), color: "#fff", weight: 2, fillColor: ds.size === 1 && COLOR[xs[0].disciplina] || "#0f2348", fillOpacity: 1 }).addTo(mapaL)
       .bindTooltip(`${xs[0].localidad} (${xs.length})`).bindPopup(xs.map(p => `<p style="margin:.4rem 0"><a href="${esc(enlaceCita(p))}">${esc(p.nombre)}</a><br>${esc(corta(p.inicio))}</p>`).join(""), { maxHeight: 220 });
   });
-  if ([...g.values()].some(xs => new Set(xs.map(p => p.disciplina)).size > 1)) $(".leyenda").insertAdjacentHTML("beforeend", `<span><i style="background:#143324;outline:1px solid var(--linea)"></i>Varias</span>`);
+  if ([...g.values()].some(xs => new Set(xs.map(p => p.disciplina)).size > 1)) $(".leyenda").insertAdjacentHTML("beforeend", `<span><i style="background:#0f2348;outline:1px solid var(--linea)"></i>Varias</span>`);
   if (g.size) mapaL.fitBounds([ZGZ, ...[...g.values()].map(x => [+x[0].latitud, +x[0].longitud])], { padding: [28, 28], maxZoom: 10 });
 }
 
@@ -429,7 +435,7 @@ ${es !== "prevista" ? `<span class="et${es === "finalizada" ? "" : " ojo"}">${ES
 ${activa(e) ? dato("Tiempo", `<div class="dd-t chico" id="tiempo"></div>`) : ""}
 ${dato("Documentos", e.enlaces.length ? `<ul class="docs">${e.enlaces.map(([t, u]) => `<li>${ext(u, t)}</li>`).join("")}</ul>` : "")}${dato("Fuente", ext(e.url, e.fuente === "RFHE" ? "Solicitudes a la RFHE" : "Página de la federación"))}</dl></div>
 ${actas.length ? `<h2 style="margin-top:1.6rem">Resultados</h2>${actas.map(a => `<h3 class="acta">${esc(bonito(a.titulo) || "Acta oficial")}</h3><p class="suave chico" style="margin-bottom:.5rem">${esc(larga(a.fecha))} · ${ext(a.url, "PDF oficial")} ${sello(a)}</p>${a.nota ? `<p class="nota">${esc(a.nota)}</p>` : ""}${a.pruebas.length ? a.pruebas.map(p => plegable(p, una)).join("") : `<p class="panel suave">${esc(a.enlace || "Resultados")}: esta acta solo se puede consultar en el PDF.</p>`}`).join("")}` : es === "finalizada" && e.tipo === "concurso" ? `<p class="panel vacio" style="margin-top:1.2rem">La federación no ha publicado resultados de este concurso.</p>` : ""}`;
-  if ($("#ics1")) $("#ics1").onclick = () => descargar([e], `hipica-${e.inicio}`);
+  if ($("#ics1")) $("#ics1").onclick = () => descargar([e], `hipiscore-${e.inicio}`);
   if ($("#tiempo")) tiempo(e, $("#tiempo"));
 }
 
@@ -569,11 +575,11 @@ async function dibujar() {
   try {
     if (!indice) {
       indice = await json("indice.json");
-      $("#pie").innerHTML = `<p>Web no oficial. Los datos son de la ${ext("https://fharagonesa.es/", "Federación Hípica Aragonesa")} y la ${ext("https://rfhe.com/", "RFHE")}. Si algo no coincide, vale el documento oficial.</p><p>Última comprobación: ${esc(momento(indice.comprobado))}.</p><p><button class="btn sec" id="instala" hidden>Instalar en este dispositivo</button></p>`;
+      $("#pie").innerHTML = `<p><b>HipiScore</b> es una web no oficial. Los datos son de la ${ext("https://fharagonesa.es/", "Federación Hípica Aragonesa")} y la ${ext("https://rfhe.com/", "RFHE")}. Si algo no coincide, vale el documento oficial.</p><p>Última comprobación: ${esc(momento(indice.comprobado))}.</p><p><button class="btn sec" id="instala" hidden>Instalar en este dispositivo</button></p>`;
       botonInstalar();
     }
     await VISTAS[v](Object.fromEntries(new URLSearchParams(m[2] || "")));
-    document.title = ($("h1", main)?.textContent || "Inicio") + " · Hípica Aragón";
+    document.title = ($("h1", main)?.textContent || "Inicio") + " · HipiScore";
     if (foco) { $(`[data-f="${foco}"]`)?.focus({ preventScroll: true }); foco = null; }
     else if (!primera) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     primera = false;

@@ -1,5 +1,5 @@
 # Lee las fuentes oficiales, guarda los datos nuevos y publica la web.
-name: Actualizar y publicar
+name: HipiScore · actualizar y publicar
 on:
   schedule:            # Horas en UTC. GitHub puede retrasarlas.
     - cron: "17 4 * * *"    # Cada día.
@@ -89,7 +89,7 @@ jobs:
           TRABAJO: ${{ job.status }}
           ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          titulo="La actualización de datos ha fallado"
+          titulo="HipiScore: la actualización de datos ha fallado"
           abierta=$(gh issue list --state open --search "in:title \"$titulo\"" --json number,title --jq "map(select(.title == \"$titulo\")) | .[0].number // empty")
           if [ "$LECTURA" != "failure" ] && [ "$TRABAJO" = "success" ]; then
             # Un cambio manual no consulta las fuentes: no demuestra que ya funcionen.
